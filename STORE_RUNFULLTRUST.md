@@ -2,6 +2,12 @@
 
 > 粘贴到 Partner Center「Why do you need the runFullTrust capability」文本框。建议用英文，审核团队按英文处理。
 
+## 短版（421 字符，字段约 500 字符上限时用这个）
+
+```text
+Easy-ClipBoard is a clipboard history app (WPF + Desktop Bridge). runFullTrust is required for Win32 APIs sandboxed apps cannot use: OpenClipboard/GetClipboardData/SetClipboardData for text, images and file lists; a WH_KEYBOARD_LL hook to detect hold-Ctrl+V; SendInput to paste into other windows; and Shell_NotifyIcon for the tray. No network, telemetry, ads or accounts; history stays local and is deleted on uninstall.
+```
+
 ## English (paste this)
 
 ```text
