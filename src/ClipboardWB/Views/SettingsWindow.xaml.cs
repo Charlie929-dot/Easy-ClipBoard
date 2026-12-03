@@ -40,15 +40,15 @@ internal partial class SettingsWindow : Window
 
             var grid = (Grid)Content;
             grid.Opacity = 0;
-            CardScale.ScaleX = CardScale.ScaleY = 0.96;
+            CardScale.ScaleX = CardScale.ScaleY = 0.99;
             var duration = TimeSpan.FromMilliseconds(230);
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
             grid.BeginAnimation(UIElement.OpacityProperty,
                 new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
             CardScale.BeginAnimation(ScaleTransform.ScaleXProperty,
-                new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+                new DoubleAnimation(0.99, 1, duration) { EasingFunction = ease });
             CardScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+                new DoubleAnimation(0.99, 1, duration) { EasingFunction = ease });
         };
 
         // Dragging the history panel can switch the mode behind this window's back.

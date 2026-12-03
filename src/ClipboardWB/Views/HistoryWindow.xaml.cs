@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,8 +16,15 @@ namespace ClipboardWB.Views;
 
 internal partial class HistoryWindow : Window
 {
+    private static readonly System.Windows.Media.Brush SearchBorderIdle = new SolidColorBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
+    private static readonly System.Windows.Media.Brush SearchBorderActive = new SolidColorBrush(Color.FromArgb(0x70, 0x9A, 0x8B, 0xFF));
+    private static readonly System.Windows.Media.Brush SearchFillIdle = new SolidColorBrush(Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF));
+    private static readonly System.Windows.Media.Brush SearchFillActive = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+
     private readonly DispatcherTimer _hideTimer;
     private HistoryStore? _store;
+    private ICollectionView? _view;
+    private string _query = "";
     private SmoothScrollViewer? _scroller;
     private bool _dragging;
     private double _dragX, _dragY, _dragLeft, _dragTop;
@@ -27,8 +36,17 @@ internal partial class HistoryWindow : Window
     public event Action? CloseRequested;
     public event Action<ClipboardItem>? PinToggled;
 
+    /// <summary>Raised for pointer activity so the owner can restart the idle timer.</summary>
+    public event Action? UserActivity;
+
     /// <summary>Raised after the user drags the header; carries the new DIP origin.</summary>
     public event Action<double, double>? PositionChanged;
+
+    /// <summary>True while the search box owns the real keyboard focus.</summary>
+    public bool IsSearchActive { get; private set; }
+
+    /// <summary>Window that had focus before search; used as paste target and restored on exit.</summary>
+    public IntPtr SearchReturnTarget { get; private set; }
 
     public HistoryWindow()
     {
@@ -38,6 +56,34 @@ internal partial class HistoryWindow : Window
             Interval = TimeSpan.FromMilliseconds(135)
         };
         _hideTimer.Tick += (_, _) => { _hideTimer.Stop(); Hide(); };
+
+        // Mouse interaction must have the same idle-reset behavior as keyboard navigation.
+        // MouseLeave also restarts the timer, giving the user a full idle interval after
+        // the pointer exits instead of letting an already-running timer close the popup.
+        MouseEnter += (_, _) => NotifyUserActivity();
+        MouseLeave += (_, _) => NotifyUserActivity();
+        PreviewMouseDown += (_, _) => NotifyUserActivity();
+        PreviewMouseWheel += (_, _) => NotifyUserActivity();
+
+        // Search activates the window for real keyboard input; clicking elsewhere
+        // deactivates it, which means the user is done with the picker.
+        Deactivated += (_, _) =>
+        {
+            if (!IsSearchActive) return;
+            EndSearch(restoreFocus: false);
+            HidePopup();
+        };
+    }
+
+    /// <summary>Whether the idle timer should wait instead of hiding the popup.</summary>
+    public bool ShouldStayOpenForPointer => DeferAutoHide(IsOpen, IsMouseOver, IsMouseCaptured);
+
+    internal static bool DeferAutoHide(bool isOpen, bool isMouseOver, bool isMouseCaptured) =>
+        isOpen && (isMouseOver || isMouseCaptured);
+
+    private void NotifyUserActivity()
+    {
+        if (IsOpen) UserActivity?.Invoke();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -60,20 +106,219 @@ internal partial class HistoryWindow : Window
     {
         _store = store;
         List.ItemsSource = store.Items;
+        _view = CollectionViewSource.GetDefaultView(store.Items);
+        _view.Filter = RowMatchesQuery;
         store.Changed += RefreshMeta;
         RefreshMeta();
     }
 
     public int SelectedIndex => List.SelectedIndex;
 
+    /// <summary>The actual row behind the current selection (after filtering).</summary>
+    public ClipboardItem? SelectedItem => List.SelectedItem as ClipboardItem;
+
     public int ItemCount => List.Items.Count;
 
     public void RefreshMeta()
     {
         int count = List.Items.Count;
-        CountText.Text = count + " 条";
+        int total = _store?.Items.Count ?? count;
+        CountText.Text = count == total ? count + " 条" : count + " / " + total + " 条";
         EmptyHint.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        _store?.RefreshIndices();
+        EmptyTitle.Text = total == 0 ? "还没有记录" : "没有匹配项";
+        EmptySubtitle.Text = total == 0
+            ? "复制任意内容后，按 Ctrl + V 就会出现在这里"
+            : "换个关键词试试，或按 Esc 退出搜索";
+
+        if (string.IsNullOrWhiteSpace(_query))
+        {
+            _store?.RefreshIndices();
+        }
+        else
+        {
+            // Number the visible rows 1..N so the digit shortcuts match the screen.
+            int i = 1;
+            foreach (ClipboardItem row in List.Items)
+            {
+                row.Index = i++;
+                row.RefreshComputed();
+            }
+        }
+    }
+
+    // ---- search ------------------------------------------------------------
+    //
+    // The picker normally never activates (WS_EX_NOACTIVATE) so it cannot steal
+    // focus from the app being typed into. A text box cannot accept keystrokes in
+    // that state, so search temporarily drops the flag, activates the window and
+    // hands the keyboard to SearchBox — that also makes the IME work. Leaving
+    // search restores the previous foreground window and the no-activate flag.
+
+    public void BeginSearch()
+    {
+        if (IsSearchActive)
+        {
+            SearchBox.Focus();
+            Keyboard.Focus(SearchBox);
+            return;
+        }
+
+        IntPtr foreground = NativeMethods.GetForegroundWindow();
+        IntPtr self = new WindowInteropHelper(this).Handle;
+        SearchReturnTarget = foreground == self ? IntPtr.Zero : foreground;
+        IsSearchActive = true;
+        SearchBox.IsHitTestVisible = true;
+        SetNoActivate(false);
+        Activate();
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero) NativeMethods.SetForegroundWindow(hwnd);
+        SearchBox.Focus();
+        Keyboard.Focus(SearchBox);
+        SearchBox.SelectAll();
+        UpdateSearchChrome();
+        NotifyUserActivity();
+    }
+
+    public void EndSearch(bool restoreFocus = true)
+    {
+        if (!IsSearchActive) return;
+        IsSearchActive = false;
+        SearchBox.Text = "";
+        SearchBox.IsHitTestVisible = false;
+        SetNoActivate(true);
+        UpdateSearchChrome();
+        if (restoreFocus && SearchReturnTarget != IntPtr.Zero)
+            RestoreForeground(SearchReturnTarget);
+        SearchReturnTarget = IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// SetForegroundWindow is refused unless the calling thread owns the foreground.
+    /// Sharing the input queue for the duration of the call makes the hand-off work
+    /// even though the picker was activated only moments ago.
+    /// </summary>
+    private static void RestoreForeground(IntPtr target)
+    {
+        if (target == IntPtr.Zero) return;
+        uint targetThread = NativeMethods.GetWindowThreadProcessId(target, out _);
+        uint currentThread = NativeMethods.GetCurrentThreadId();
+        bool attached = false;
+        try
+        {
+            if (targetThread != 0 && targetThread != currentThread)
+                attached = NativeMethods.AttachThreadInput(currentThread, targetThread, true);
+            NativeMethods.SetForegroundWindow(target);
+        }
+        finally
+        {
+            if (attached)
+                NativeMethods.AttachThreadInput(currentThread, targetThread, false);
+        }
+    }
+
+    /// <summary>Programmatic query (self-test); goes through TextChanged like real typing.</summary>
+    public void SetQuery(string text) => SearchBox.Text = text ?? "";
+
+    private void SetNoActivate(bool enabled)
+    {
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        int style = NativeMethods.GetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE);
+        int next = enabled
+            ? style | NativeMethods.WS_EX_NOACTIVATE
+            : style & ~NativeMethods.WS_EX_NOACTIVATE;
+        if (next != style) NativeMethods.SetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE, next);
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _query = SearchBox.Text;
+        UpdateSearchChrome();
+        _view?.Refresh();
+        RefreshMeta();
+        if (List.Items.Count > 0) SelectIndex(0, animate: false);
+        else List.SelectedIndex = -1;
+        NotifyUserActivity();
+    }
+
+    private void SearchBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        // IME is disabled on the box, but keep the fallback so control keys still
+        // work if Windows routes a key through the input processor.
+        Key key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+        switch (key)
+        {
+            case Key.Escape:
+                EndSearch();
+                e.Handled = true;
+                break;
+
+            case Key.Enter:
+                if (List.SelectedIndex >= 0)
+                {
+                    int index = List.SelectedIndex;
+                    EndSearch();
+                    ItemChosen?.Invoke(index);
+                    HidePopup();
+                }
+                e.Handled = true;
+                break;
+
+            case Key.Up:
+                MoveSelection(-1);
+                e.Handled = true;
+                break;
+
+            case Key.Down:
+                MoveSelection(1);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void MoveSelection(int delta)
+    {
+        int count = List.Items.Count;
+        if (count == 0) return;
+        int index = List.SelectedIndex < 0 ? 0 : (List.SelectedIndex + delta + count) % count;
+        SelectIndex(index);
+        NotifyUserActivity();
+    }
+
+    private void UpdateSearchChrome()
+    {
+        bool empty = string.IsNullOrEmpty(_query);
+        SearchHint.Text = IsSearchActive ? "输入关键词过滤…" : "Ctrl + F 或点击搜索";
+        SearchHint.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        SearchBar.BorderBrush = IsSearchActive ? SearchBorderActive : SearchBorderIdle;
+        SearchBar.Background = IsSearchActive ? SearchFillActive : SearchFillIdle;
+        ClearSearchButton.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private bool RowMatchesQuery(object obj)
+    {
+        if (string.IsNullOrWhiteSpace(_query)) return true;
+        return obj is ClipboardItem row
+               && (Contains(row.Preview) || Contains(row.Text) || Contains(row.Detail)
+                   || row.Files?.Any(Contains) == true);
+    }
+
+    private bool Contains(string? value) =>
+        value is not null && value.Contains(_query, StringComparison.OrdinalIgnoreCase);
+
+    private void SearchBar_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (FindParent<Button>(e.OriginalSource as DependencyObject) is not null) return;
+        BeginSearch();
+        e.Handled = true;
+        NotifyUserActivity();
+    }
+
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Text = "";
+        BeginSearch();       // keep the keyboard in the box
+        e.Handled = true;
     }
 
     public void ShowPopup()
@@ -95,6 +340,7 @@ internal partial class HistoryWindow : Window
     public void HidePopup()
     {
         if (!IsOpen) return;
+        if (IsSearchActive) EndSearch();   // restore the previous foreground window
         IsOpen = false;
         Animate(false);
         _hideTimer.Stop();
@@ -106,11 +352,11 @@ internal partial class HistoryWindow : Window
         Root.BeginAnimation(UIElement.OpacityProperty,
             Ease(show ? 0 : Root.Opacity, show ? 1 : 0, show ? 170 : 120));
         RootScale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            Ease(show ? 0.945 : RootScale.ScaleX, show ? 1 : 0.975, show ? 250 : 120));
+            Ease(show ? 0.99 : RootScale.ScaleX, show ? 1 : 0.995, show ? 250 : 120));
         RootScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            Ease(show ? 0.945 : RootScale.ScaleY, show ? 1 : 0.975, show ? 250 : 120));
+            Ease(show ? 0.99 : RootScale.ScaleY, show ? 1 : 0.995, show ? 250 : 120));
         RootShift.BeginAnimation(TranslateTransform.YProperty,
-            Ease(show ? 16 : RootShift.Y, 0, show ? 250 : 120));
+            Ease(show ? 8 : RootShift.Y, 0, show ? 250 : 120));
     }
 
     private static DoubleAnimation Ease(double from, double to, int ms) => new()
@@ -199,6 +445,7 @@ internal partial class HistoryWindow : Window
 
     protected override void OnPreviewMouseMove(System.Windows.Input.MouseEventArgs e)
     {
+        NotifyUserActivity();
         if (_dragging)
         {
             if (e.LeftButton != MouseButtonState.Pressed)

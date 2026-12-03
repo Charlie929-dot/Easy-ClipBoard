@@ -11,6 +11,14 @@ from pathlib import Path
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
 
+# GetSystemMetrics / GetDC must agree on physical pixels on high-DPI screens.
+# Without this, BitBlt can capture a virtualized 1536x864 region from a 1920x1080
+# desktop and all window coordinates are shifted in the resulting PNG.
+try:
+    user32.SetProcessDPIAware()
+except AttributeError:
+    pass
+
 
 class BITMAPINFOHEADER(ctypes.Structure):
     _fields_ = [

@@ -12,6 +12,7 @@ namespace ClipboardWB;
 public partial class App : System.Windows.Application
 {
     private const string MutexName = @"Local\ClipboardWB.SingleInstance.v1";
+    private const string DemoMutexName = @"Local\ClipboardWB.DemoInstance.v1";
 
     private Mutex? _mutex;
     private AppSettings _settings = new();
@@ -53,14 +54,14 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _mutex = new Mutex(true, MutexName, out bool createdNew);
+        _demo = args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
+        _mutex = new Mutex(true, _demo ? DemoMutexName : MutexName, out bool createdNew);
         if (!createdNew)
         {
             Shutdown();
             return;
         }
 
-        _demo = args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
         string? root = _demo
             ? Path.Combine(Path.GetTempPath(), "ClipboardWB.Demo")
             : null;
@@ -82,6 +83,7 @@ public partial class App : System.Windows.Application
         _popup.Bind(_store);
         _popup.ItemChosen += index => { _selected = index; PasteSelected(); };
         _popup.PinToggled += item => _store.TogglePin(item);
+        _popup.UserActivity += RestartAutoHide;
         _popup.PositionChanged += (x, y) =>
         {
             _settings.PopupFollowCursor = false;
@@ -99,7 +101,16 @@ public partial class App : System.Windows.Application
         _popup.Hide();
 
         _autoHide = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
-        _autoHide.Tick += (_, _) => { _autoHide.Stop(); _popup.HidePopup(); };
+        _autoHide.Tick += (_, _) =>
+        {
+            _autoHide.Stop();
+            if (_popup.IsSearchActive || _popup.ShouldStayOpenForPointer)
+            {
+                _autoHide.Start();
+                return;
+            }
+            _popup.HidePopup();
+        };
 
         _suppressReset = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(320) };
         _suppressReset.Tick += (_, _) =>
@@ -137,10 +148,10 @@ public partial class App : System.Windows.Application
             SeedDemoData();
             if (args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)))
             {
-                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ShowSettings));
+                Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(ShowSettings));
                 return;
             }
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
             {
                 var area = SystemParameters.WorkArea;
                 _popup.Left = area.Left + (area.Width - _popup.Width) / 2;
@@ -202,29 +213,30 @@ public partial class App : System.Windows.Application
                 PasteSelected();
                 return true;
 
+            // While the search box has real focus, let the TextBox see every key
+            // (typing, Backspace, IME, arrows, Enter and Esc are handled there).
             case KeyAction.Up:
-                if (!open) return false;
-                Move(-1);
-                return true;
-
             case KeyAction.Down:
-                if (!open) return false;
-                Move(1);
-                return true;
-
             case KeyAction.Enter:
-                if (!open) return false;
-                PasteSelected();
-                return true;
-
             case KeyAction.Escape:
-                if (!open) return false;
-                _popup.HidePopup();
-                _autoHide?.Stop();
-                return true;
-
+            case KeyAction.TextInput:
+            case KeyAction.Backspace:
             case KeyAction.Digit:
                 if (!open) return false;
+                if (_popup.IsSearchActive) return false;
+
+                if (info.Action == KeyAction.Up) { Move(-1); return true; }
+                if (info.Action == KeyAction.Down) { Move(1); return true; }
+                if (info.Action == KeyAction.Enter) { PasteSelected(); return true; }
+                if (info.Action == KeyAction.Escape)
+                {
+                    _popup.HidePopup();
+                    _autoHide?.Stop();
+                    return true;
+                }
+                if (info.Action == KeyAction.TextInput || info.Action == KeyAction.Backspace)
+                    return false;   // not searching: normal typing belongs to the app
+
                 int index = info.Digit - 1;
                 if (index < _popup.ItemCount)
                 {
@@ -232,6 +244,13 @@ public partial class App : System.Windows.Application
                     _popup.SelectIndex(index);
                     PasteSelected();
                 }
+                return true;
+
+            case KeyAction.SearchToggle:
+                if (!open) return false;
+                if (_popup.IsSearchActive) _popup.EndSearch();
+                else _popup.BeginSearch();
+                RestartAutoHide();
                 return true;
 
             case KeyAction.ControlUp:
@@ -255,6 +274,7 @@ public partial class App : System.Windows.Application
             _popup.PositionNearCursor();
         else
             _popup.ApplySavedPosition(_settings.PopupX.Value, _settings.PopupY.Value);
+        _popup.EndSearch(restoreFocus: false);
         _popup.ShowPopup();
         _popup.SelectIndex(0, animate: false); // always reopen at the top, no leftover scroll
         RestartAutoHide();
@@ -307,12 +327,19 @@ public partial class App : System.Windows.Application
         // Capture the real focus BEFORE hiding the picker. The user may have
         // clicked into another window since opening it; SendInput must land there,
         // not in the window that originally opened the picker.
-        IntPtr foreground = NativeMethods.GetForegroundWindow();
+        // In search mode the picker itself is foreground; the real target is the
+        // window that had focus when the search box was opened.
+        IntPtr foreground = _popup.IsSearchActive && _popup.SearchReturnTarget != IntPtr.Zero
+            ? _popup.SearchReturnTarget
+            : NativeMethods.GetForegroundWindow();
         IntPtr popupWindow = new System.Windows.Interop.WindowInteropHelper(_popup).Handle;
 
-        _popup.HidePopup();
+        _popup.HidePopup();   // leaving search restores the previous foreground window
 
-        var item = _store.Items.ElementAtOrDefault(Math.Clamp(_selected, 0, Math.Max(0, _store.Items.Count - 1)));
+        // Search filters the visible list, so the selected index is relative to
+        // the filtered rows — take the row itself instead of indexing the store.
+        var item = _popup.SelectedItem
+                   ?? _store.Items.ElementAtOrDefault(Math.Clamp(_selected, 0, Math.Max(0, _store.Items.Count - 1)));
         if (item is null) return;
 
         if (_settings.PasteAsKeyboardInput && item.Kind == ClipEntryKind.Text)

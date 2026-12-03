@@ -8,20 +8,15 @@
         SnapsToDevicePixels="True" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Ideal">
 
-    <Grid Margin="20">
+    <!-- No outer Margin: the card must fill the layered window, otherwise the gap
+         becomes a transparent frame that shows whatever is behind the app. -->
+    <Grid Margin="0">
         <Grid.RenderTransform>
             <TransformGroup>
                 <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1" />
             </TransformGroup>
         </Grid.RenderTransform>
         <Grid.RenderTransformOrigin>0.5,0.5</Grid.RenderTransformOrigin>
-
-        <Border CornerRadius="18" Background="#66091018" Margin="0">
-            <Border.Effect>
-                <DropShadowEffect Color="#00060C" BlurRadius="26" ShadowDepth="8"
-                                  Direction="270" Opacity="0.72" />
-            </Border.Effect>
-        </Border>
 
         <Border CornerRadius="18" Background="{StaticResource GlassBackground}"
                 BorderBrush="{StaticResource GlassBorder}" BorderThickness="1" ClipToBounds="True">

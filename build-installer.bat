@@ -13,6 +13,8 @@ if not exist "%ISCC%" (
 )
 set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
 set "DOTNET_NOLOGO=1"
+"%SDK%" restore "%ROOT%src\ClipboardWB\ClipboardWB.csproj" -r win-x64 -v:q
+if errorlevel 1 exit /b 1
 "%SDK%" clean "%ROOT%src\ClipboardWB\ClipboardWB.csproj" -c Release -r win-x64 -v:q
 if errorlevel 1 exit /b 1
 "%SDK%" publish "%ROOT%src\ClipboardWB\ClipboardWB.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:EnableCompressionInSingleFile=true -o "%ROOT%dist-installer"

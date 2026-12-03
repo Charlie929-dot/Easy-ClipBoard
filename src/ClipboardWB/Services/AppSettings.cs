@@ -61,16 +61,26 @@ internal sealed class AppSettings
         catch { /* non-fatal */ }
     }
 
+    /// <summary>
+    /// Only consider auto-start enabled when the Run value points at the exe that is
+    /// actually running. A stale portable/installer path would otherwise look enabled
+    /// while rebooting into an old build.
+    /// </summary>
     public static bool IsAutoStartEnabled()
     {
         try
         {
+            string? current = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(current)) return false;
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, false);
             return key?.GetValue(RunValue) is string value
-                   && value.Contains("ClipboardWB", StringComparison.OrdinalIgnoreCase);
+                   && string.Equals(NormalizePath(value), NormalizePath(current),
+                                    StringComparison.OrdinalIgnoreCase);
         }
         catch { return false; }
     }
+
+    private static string NormalizePath(string value) => value.Trim().Trim('"').TrimEnd();
 
     public static bool SetAutoStart(bool enabled)
     {

@@ -51,7 +51,12 @@ public sealed class ClipboardItem : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Raw PNG only for a row captured in this session; reloaded rows read ImagePath on demand.</summary>
     [JsonIgnore] public byte[]? Png { get; set; }
+
+    /// <summary>Absolute path to the PNG on disk. Never serialized; rebuilt from ImageFile on load.</summary>
+    [JsonIgnore] public string? ImagePath { get; set; }
+
     [JsonIgnore] public BitmapImage? Thumbnail { get; set; }
 
     [JsonIgnore]

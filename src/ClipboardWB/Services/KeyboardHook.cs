@@ -14,10 +14,13 @@ internal enum KeyAction
     Enter,
     Escape,
     Digit,
-    ControlUp
+    ControlUp,
+    SearchToggle,   // Ctrl+F while the picker is open
+    TextInput,      // a printable character typed into the search box
+    Backspace
 }
 
-internal readonly record struct KeyInfo(KeyAction Action, int Digit = 0);
+internal readonly record struct KeyInfo(KeyAction Action, int Digit = 0, char Character = '\0');
 
 /// <summary>
 /// A process-wide low-level keyboard hook. It never takes focus away from the
@@ -216,6 +219,9 @@ internal sealed class KeyboardHook : IDisposable
 
         if (alt || win) return default;
 
+        if (ctrl && vk == 0x46) return new KeyInfo(KeyAction.SearchToggle);  // Ctrl+F
+        if (vk == 0x08) return new KeyInfo(KeyAction.Backspace);            // Backspace
+
         return vk switch
         {
             NativeMethods.VK_UP => new KeyInfo(KeyAction.Up),
@@ -224,6 +230,8 @@ internal sealed class KeyboardHook : IDisposable
             NativeMethods.VK_ESCAPE => new KeyInfo(KeyAction.Escape),
             >= 0x31 and <= 0x39 => new KeyInfo(KeyAction.Digit, vk - 0x30),
             >= 0x61 and <= 0x69 => new KeyInfo(KeyAction.Digit, vk - 0x60), // numpad
+            >= 0x41 and <= 0x5A => new KeyInfo(KeyAction.TextInput, Character: (char)(vk + 0x20)),
+            0x20 => new KeyInfo(KeyAction.TextInput, Character: ' '),
             _ => default
         };
     }

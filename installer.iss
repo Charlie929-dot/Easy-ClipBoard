@@ -1,5 +1,5 @@
 #define MyAppName "ClipboardWB"
-#define MyAppVersion "1.3.0"
+#define MyAppVersion "1.5.0"
 #define MyAppExeName "ClipboardWB.exe"
 
 [Setup]
@@ -42,6 +42,21 @@ Name: "{autodesktop}\ClipboardWB"; Filename: "{app}\{#MyAppExeName}"; Tasks: des
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch ClipboardWB"; Flags: nowait postinstall skipifsilent
 
 [Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  RunValue, InstalledExe: String;
+begin
+  // Repair a stale portable-path Run value so a reinstall never reboots into
+  // an older build. Do not create the entry when auto-start is turned off.
+  if CurStep = ssPostInstall then begin
+    InstalledExe := '"' + ExpandConstant('{app}\{#MyAppExeName}') + '"';
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ClipboardWB', RunValue)
+      and (Pos('ClipboardWB', RunValue) > 0)
+      and (CompareText(RunValue, InstalledExe) <> 0) then
+      RegWriteStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ClipboardWB', InstalledExe);
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   RunValue: String;

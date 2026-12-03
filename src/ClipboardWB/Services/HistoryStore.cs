@@ -74,8 +74,9 @@ internal sealed class HistoryStore
             };
             if (payload.Png is not null)
             {
-                item.ImageFile = Path.GetFileName(WriteImage(item.Id, payload.Png));
-                item.Thumbnail = MakeThumbnail(payload.Png);
+                item.ImagePath = WriteImage(item.Id, payload.Png);
+                item.ImageFile = Path.GetFileName(item.ImagePath);
+                item.Thumbnail = MakeThumbnail(item.Png);
             }
             Items.Insert(PinnedCount, item);       // never jump ahead of a pinned row
         }
@@ -186,6 +187,26 @@ internal sealed class HistoryStore
         try
         {
             using var stream = new MemoryStream(png);
+            return MakeThumbnail(stream);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Build a small thumbnail from a file stream without buffering the whole PNG.</summary>
+    private static BitmapImage? MakeThumbnailFromFile(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            return MakeThumbnail(stream);
+        }
+        catch { return null; }
+    }
+
+    private static BitmapImage? MakeThumbnail(Stream stream)
+    {
+        try
+        {
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
@@ -234,8 +255,8 @@ internal sealed class HistoryStore
                     string path = Path.Combine(_imageDir, Path.GetFileName(item.ImageFile));
                     if (File.Exists(path))
                     {
-                        item.Png = File.ReadAllBytes(path);
-                        item.Thumbnail = MakeThumbnail(item.Png);
+                        item.ImagePath = path;
+                        item.Thumbnail = MakeThumbnailFromFile(path);
                     }
                 }
                 Items.Add(item);

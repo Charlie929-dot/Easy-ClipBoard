@@ -104,16 +104,30 @@ internal sealed class PasteService
                 // Keep a surrogate pair in the same SendInput batch.
                 if (offset + count < text.Length && char.IsHighSurrogate(text[offset + count - 1])
                     && char.IsLowSurrogate(text[offset + count])) count--;
-                var inputs = new NativeMethods.INPUT[count * 2];
+                uint threadId = NativeMethods.GetWindowThreadProcessId(target, out _);
+                IntPtr layout = NativeMethods.GetKeyboardLayout(threadId);
+                bool capsLock = (NativeMethods.GetKeyState(NativeMethods.VK_CAPITAL) & 1) != 0;
+                bool physicalKeys = CanUsePhysicalShift(target);
+                var keys = new List<NativeMethods.INPUT>(count * 4);
                 for (int i = 0; i < count; i++)
                 {
-                    ushort code = text[offset + i];
-                    inputs[i * 2] = code == '\n' ? NativeMethods.MarkedKey(NativeMethods.VK_RETURN, false) : UnicodeKey(code, false);
-                    inputs[i * 2 + 1] = code == '\n' ? NativeMethods.MarkedKey(NativeMethods.VK_RETURN, true) : UnicodeKey(code, true);
+                    char code = text[offset + i];
+                    AddCharacterInputs(keys, code, layout, capsLock, physicalKeys);
                 }
+                var inputs = keys.ToArray();
                 uint sent = NativeMethods.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<NativeMethods.INPUT>());
                 if (sent != inputs.Length)
                 {
+                    // A partial batch may have pressed Shift without releasing it.
+                    bool shiftHeld = false;
+                    for (int i = 0; i < sent; i++)
+                        if (inputs[i].ki.wVk == NativeMethods.VK_SHIFT)
+                            shiftHeld = (inputs[i].ki.dwFlags & NativeMethods.KEYEVENTF_KEYUP) == 0;
+                    if (shiftHeld)
+                    {
+                        var release = new[] { NativeMethods.MarkedKey(NativeMethods.VK_SHIFT, true) };
+                        NativeMethods.SendInput(1, release, Marshal.SizeOf<NativeMethods.INPUT>());
+                    }
                     Failed?.Invoke("模拟键盘输入失败，内容可能只输入了一部分；目标窗口可能以管理员权限运行");
                     return false;
                 }
@@ -123,6 +137,71 @@ internal sealed class PasteService
             return true;
         }
         finally { _typing = false; }
+    }
+
+    internal static void AddCharacterInputs(List<NativeMethods.INPUT> keys, char code,
+        IntPtr layout, bool capsLock, bool physicalKeys)
+    {
+        if (code == '\n')
+        {
+            keys.Add(NativeMethods.MarkedKey(NativeMethods.VK_RETURN, false));
+            keys.Add(NativeMethods.MarkedKey(NativeMethods.VK_RETURN, true));
+        }
+        else if (physicalKeys && TryShiftedKey(code, layout, capsLock, out int vk, out bool shift))
+        {
+            if (shift) keys.Add(NativeMethods.MarkedKey(NativeMethods.VK_SHIFT, false));
+            keys.Add(NativeMethods.MarkedKey(vk, false));
+            keys.Add(NativeMethods.MarkedKey(vk, true));
+            if (shift) keys.Add(NativeMethods.MarkedKey(NativeMethods.VK_SHIFT, true));
+        }
+        else
+        {
+            keys.Add(UnicodeKey(code, false));
+            keys.Add(UnicodeKey(code, true));
+        }
+    }
+
+    // An active IME may turn physical punctuation into full-width characters or
+    // disturb an in-progress composition. Leave it untouched and use Unicode in
+    // that case; users can switch the target to English for physical key events.
+    internal static bool CanUsePhysicalShift(IntPtr target)
+    {
+        IntPtr ime = NativeMethods.ImmGetDefaultIMEWnd(target);
+        if (ime == IntPtr.Zero) return true;
+        const uint wmImeControl = 0x0283;
+        const uint imcGetOpenStatus = 0x0005;
+        const uint abortIfHung = 0x0002;
+        return NativeMethods.SendMessageTimeout(ime, wmImeControl, new UIntPtr(imcGetOpenStatus),
+                   IntPtr.Zero, abortIfHung, 200, out UIntPtr status) != IntPtr.Zero
+               && status == UIntPtr.Zero;
+    }
+
+    // VK_PACKET Unicode events are not understood by every target. For ASCII
+    // characters that normally require Shift, send the target layout's real key
+    // combination instead. Reject dead keys and Ctrl/Alt mappings: those can
+    // trigger shortcuts or compose unrelated text in the destination.
+    internal static bool TryShiftedKey(char ch, IntPtr layout, bool capsLock, out int vk, out bool shift)
+    {
+        vk = 0;
+        shift = false;
+        if (ch < ' ' || ch > '~' || layout == IntPtr.Zero) return false;
+        int mapping = NativeMethods.VkKeyScanEx(ch, layout);
+        if (mapping == -1 || ((mapping >> 8) & 0xff) != 1) return false;
+        int candidate = mapping & 0xff;
+        bool Translates(bool withShift)
+        {
+            var state = new byte[256];
+            if (capsLock) state[NativeMethods.VK_CAPITAL] = 1;
+            if (withShift) state[NativeMethods.VK_SHIFT] = 0x80;
+            var output = new char[4];
+            uint scan = NativeMethods.MapVirtualKeyEx((uint)candidate, 0, layout);
+            int length = NativeMethods.ToUnicodeEx((uint)candidate, scan, state, output, output.Length, 4, layout);
+            return length == 1 && output[0] == ch;
+        }
+        if (Translates(true)) shift = true;
+        else if (!Translates(false)) return false;
+        vk = candidate;
+        return true;
     }
 
     private static NativeMethods.INPUT UnicodeKey(ushort code, bool up) => new()
@@ -171,7 +250,15 @@ internal sealed class PasteService
                     }
                     case ClipEntryKind.Image:
                     {
-                        var source = FromPng(item.Png);
+                        // Rows reloaded from history keep only a file path; read the
+                        // original PNG now instead of holding every image in memory.
+                        byte[]? png = item.Png;
+                        if (png is null && !string.IsNullOrEmpty(item.ImagePath))
+                        {
+                            try { png = File.ReadAllBytes(item.ImagePath); }
+                            catch { png = null; }
+                        }
+                        var source = FromPng(png);
                         if (source is null) return false;
                         Clipboard.SetImage(source);
                         break;

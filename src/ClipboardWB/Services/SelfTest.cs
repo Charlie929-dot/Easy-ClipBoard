@@ -126,6 +126,47 @@ internal static class SelfTest
             Check("persist and reload history.json", () => reloaded.Items.Count == 20);
             Check("indices are 1-based and contiguous", () =>
                 reloaded.Items.Select((item, i) => item.Index == i + 1).All(ok => ok));
+
+            Check("history images load on demand, not into memory at startup", () =>
+            {
+                string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Image");
+                HistoryStore? s = null;
+                try
+                {
+                    var bitmap = new System.Windows.Media.Imaging.WriteableBitmap(
+                        1, 1, 96, 96, PixelFormats.Bgra32, null);
+                    bitmap.WritePixels(new Int32Rect(0, 0, 1, 1), new byte[] { 40, 90, 160, 255 }, 4, 0);
+                    var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                    using var stream = new MemoryStream();
+                    encoder.Save(stream);
+                    byte[] png = stream.ToArray();
+
+                    s = new HistoryStore(root, 10);
+                    s.Add(new ClipPayload
+                    {
+                        Kind = ClipEntryKind.Image,
+                        Hash = ClipboardItem.ComputeHash(png),
+                        Preview = "图片 1 × 1",
+                        Detail = "1 × 1",
+                        Png = png
+                    });
+                    s.SaveNow();
+
+                    var reopened = new HistoryStore(root, 10);
+                    var row = reopened.Items.Single();
+                    return row.Kind == ClipEntryKind.Image
+                           && !string.IsNullOrEmpty(row.ImagePath)
+                           && File.Exists(row.ImagePath)
+                           && row.Png is null                    // no eager raw PNG on load
+                           && row.Thumbnail is not null;         // thumbnail still available
+                }
+                finally
+                {
+                    s?.Clear();
+                    try { Directory.Delete(root, true); } catch { /* best effort */ }
+                }
+            });
         }
         finally
         {
@@ -139,11 +180,93 @@ internal static class SelfTest
             return window is not null;
         });
 
+        Check("history search filters rows and keeps the selected row", () =>
+        {
+            string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Search");
+            HistoryStore? s = null;
+            try
+            {
+                s = new HistoryStore(root, 10);
+                foreach (string word in new[] { "apple", "banana", "cherry" })
+                    s.Add(new ClipPayload
+                    {
+                        Kind = ClipEntryKind.Text,
+                        Hash = ClipboardItem.ComputeHash(word),
+                        Preview = word,
+                        Detail = word.Length + " 字符",
+                        Text = word
+                    });
+
+                var window = new HistoryWindow();
+                window.Bind(s);
+                if (window.ItemCount != 3) return false;
+
+                window.SetQuery("a");                      // apple, banana
+                if (window.ItemCount != 2) return false;
+                window.SetQuery("ap");                     // apple only
+                if (window.ItemCount != 1 || window.SelectedItem?.Preview != "apple") return false;
+                window.SetQuery("BAN");                    // case-insensitive -> banana
+                if (window.ItemCount != 1 || window.SelectedItem?.Preview != "banana") return false;
+                window.SetQuery("");                       // clear restores everything
+                return window.ItemCount == 3;
+            }
+            finally
+            {
+                s?.Clear();
+                try { Directory.Delete(root, true); } catch { /* best effort */ }
+            }
+        });
+
+        // A layered, borderless window must have no content Margin: that gap is a
+        // fully transparent halo which shows the desktop through the app window.
+        Check("cards fill their windows (no transparent halo)", () =>
+        {
+            var history = new HistoryWindow();
+            var settings = new SettingsWindow(new AppSettings(), new HistoryStore(
+                Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Halo"), 10));
+            return ((System.Windows.FrameworkElement)history.Content).Margin
+                       == new System.Windows.Thickness(0)
+                   && ((System.Windows.FrameworkElement)settings.Content).Margin
+                       == new System.Windows.Thickness(0);
+        });
+
+        Check("auto hide yields while the pointer is inside or dragging", () =>
+            HistoryWindow.DeferAutoHide(true, true, false)
+            && HistoryWindow.DeferAutoHide(true, false, true)
+            && !HistoryWindow.DeferAutoHide(true, false, false)
+            && !HistoryWindow.DeferAutoHide(false, true, true));
+
         Check("parse SettingsWindow XAML", () =>
         {
             var window = new SettingsWindow(new AppSettings(), new HistoryStore(
                 Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.UI"), 10));
             return window is not null;
+        });
+
+        Check("Shift characters use the correct US keyboard combinations", () =>
+        {
+            IntPtr layout = NativeMethods.LoadKeyboardLayout("00000409", 0);
+            var starEvents = new List<NativeMethods.INPUT>();
+            PasteService.AddCharacterInputs(starEvents, '*', layout, false, true);
+            var unicodeEvents = new List<NativeMethods.INPUT>();
+            PasteService.AddCharacterInputs(unicodeEvents, '*', layout, false, false);
+            return layout != IntPtr.Zero && starEvents.Count == 4
+                && starEvents[0].ki.wVk == NativeMethods.VK_SHIFT && starEvents[0].ki.dwFlags == 0
+                && starEvents[1].ki.wVk == 0x38 && starEvents[1].ki.dwFlags == 0
+                && starEvents[2].ki.wVk == 0x38 && starEvents[2].ki.dwFlags == NativeMethods.KEYEVENTF_KEYUP
+                && starEvents[3].ki.wVk == NativeMethods.VK_SHIFT && starEvents[3].ki.dwFlags == NativeMethods.KEYEVENTF_KEYUP
+                && unicodeEvents.Count == 2 && unicodeEvents[0].ki.wScan == '*'
+                && unicodeEvents[0].ki.dwFlags == NativeMethods.KEYEVENTF_UNICODE
+                && PasteService.TryShiftedKey('*', layout, false, out int star, out bool starShift)
+                && star == 0x38 && starShift
+                && PasteService.TryShiftedKey('*', layout, true, out star, out starShift)
+                && star == 0x38 && starShift
+                && PasteService.TryShiftedKey('A', layout, false, out int letter, out bool letterShift)
+                && letter == 0x41 && letterShift
+                && PasteService.TryShiftedKey('A', layout, true, out letter, out letterShift)
+                && letter == 0x41 && !letterShift
+                && !PasteService.TryShiftedKey('8', layout, false, out _, out _)
+                && !PasteService.TryShiftedKey('中', layout, false, out _, out _);
         });
 
         if (Environment.GetEnvironmentVariable("CLIPBOARDWB_TEST_INPUT") == "1")
@@ -152,16 +275,39 @@ internal static class SelfTest
             var input = new System.Windows.Controls.TextBox { AcceptsReturn = true };
             var window = new System.Windows.Window { Content = input, Width = 360, Height = 180,
                 Title = "ClipboardWB keyboard input test", Topmost = true,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen, ShowInTaskbar = false };
+                WindowStartupLocation = WindowStartupLocation.CenterScreen, ShowInTaskbar = true };
             try
             {
                 window.Show();
                 window.Activate();
                 input.Focus();
                 var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-                if (NativeMethods.GetForegroundWindow() != handle) return false;
+                if (NativeMethods.GetForegroundWindow() != handle)
+                {
+                    var focusFrame = new System.Windows.Threading.DispatcherFrame();
+                    var focusTimer = new System.Windows.Threading.DispatcherTimer
+                        { Interval = TimeSpan.FromMilliseconds(50) };
+                    long focusDeadline = Environment.TickCount64 + 60000;
+                    focusTimer.Tick += (_, _) =>
+                    {
+                        if (NativeMethods.GetForegroundWindow() == handle || Environment.TickCount64 >= focusDeadline)
+                        {
+                            focusTimer.Stop();
+                            focusFrame.Continue = false;
+                        }
+                    };
+                    focusTimer.Start();
+                    System.Windows.Threading.Dispatcher.PushFrame(focusFrame);
+                    if (NativeMethods.GetForegroundWindow() != handle)
+                    {
+                        lines.Add("INFO  keyboard input test window did not become foreground");
+                        return false;
+                    }
+                    input.Focus();
+                }
                 var service = new PasteService();
-                string sample = "ABC中文😀\r\n下一行";
+                lines.Add($"INFO  physical Shift combinations enabled: {PasteService.CanUsePhysicalShift(handle)}");
+                string sample = "ABC中文😀 *!@#$%^&()_+{}|:\"<>?\r\n下一行";
                 Task<bool> task = service.TypeTextAsync(sample, handle);
                 var frame = new System.Windows.Threading.DispatcherFrame();
                 var timer = new System.Windows.Threading.DispatcherTimer
