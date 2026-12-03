@@ -7,13 +7,24 @@ AppId={{8D5A54D1-646E-45AF-B38E-6A2642DAA02B}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher=ClipboardWB
+#ifdef StoreBuild
+; Microsoft Store runs EXE installers as SYSTEM: install per-machine so the app
+; lands in Program Files instead of the SYSTEM profile.
+DefaultDirName={autopf}\ClipboardWB
+PrivilegesRequired=admin
+#else
 DefaultDirName={localappdata}\Programs\ClipboardWB
-DefaultGroupName=ClipboardWB
 PrivilegesRequired=lowest
+#endif
+DefaultGroupName=ClipboardWB
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=release
+#ifdef StoreBuild
+OutputBaseFilename=ClipboardWB-Setup-{#MyAppVersion}-store-win-x64
+#else
 OutputBaseFilename=ClipboardWB-Setup-{#MyAppVersion}-win-x64
+#endif
 SetupIconFile=assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2

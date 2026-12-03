@@ -19,6 +19,8 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 "%SDK%" publish "%ROOT%src\ClipboardWB\ClipboardWB.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:EnableCompressionInSingleFile=true -o "%ROOT%dist-installer"
 if errorlevel 1 exit /b 1
-"%ISCC%" "%ROOT%installer.iss"
+set "STORE="
+if /I "%~1"=="store" set "STORE=/DStoreBuild"
+"%ISCC%" %STORE% "%ROOT%installer.iss"
 if errorlevel 1 exit /b 1
 echo Installer built in %ROOT%release\
