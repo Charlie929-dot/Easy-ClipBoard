@@ -43,6 +43,8 @@
     <sys:String x:Key="Settings.MaxItems">历史容量</sys:String>
     <sys:String x:Key="Settings.MaxItemsHint">超出后自动淘汰最旧的非置顶记录</sys:String>
     <sys:String x:Key="Settings.MaxItemsValue">{0} 条</sys:String>
+    <sys:String x:Key="Settings.HistorySection">历史</sys:String>
+    <sys:String x:Key="Settings.Behavior">行为</sys:String>
     <sys:String x:Key="Settings.AutoStart">开机自动启动</sys:String>
     <sys:String x:Key="Settings.AutoStartHint">写入当前用户的启动项</sys:String>
     <sys:String x:Key="Settings.FollowCursor">面板跟随鼠标</sys:String>
@@ -83,7 +85,7 @@
     <sys:String x:Key="Tray.AutoStart">开机自动启动</sys:String>
     <sys:String x:Key="Tray.Exit">退出 Easy-ClipBoard</sys:String>
     <sys:String x:Key="Tray.OpenShortcut">长按 Ctrl+V</sys:String>
-    <sys:String x:Key="Tray.CountLabel">CLIPBOARDWB   ·   {0} 条记录</sys:String>
+    <sys:String x:Key="Tray.CountLabel">{0} 条记录</sys:String>
     <sys:String x:Key="Tray.Tip">Easy-ClipBoard · {0} 条 · 单击打开历史</sys:String>
     <sys:String x:Key="Tray.TipEmpty">Easy-ClipBoard · 单击打开历史</sys:String>
 

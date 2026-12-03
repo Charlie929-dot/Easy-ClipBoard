@@ -1,0 +1,84 @@
+<Window x:Class="EasyClipBoard.Views.TrayMenuWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Easy-ClipBoard" Width="252" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" SnapsToDevicePixels="True" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <Border x:Name="Card" CornerRadius="12" Background="{StaticResource GlassBackground}"
+            BorderBrush="{StaticResource Stroke}" BorderThickness="1" Padding="6"
+            Opacity="0">
+        <Border.RenderTransform>
+            <TranslateTransform x:Name="CardShift" Y="4" />
+        </Border.RenderTransform>
+
+        <StackPanel>
+            <!-- header -->
+            <Grid Margin="9,5,9,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TitleText" Text="Easy-ClipBoard"
+                           FontFamily="{StaticResource UiFont}" FontSize="11.5"
+                           FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" />
+                <TextBlock x:Name="CountText" Grid.Column="1" Text=""
+                           FontFamily="{StaticResource UiFont}" FontSize="10.5"
+                           Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+            </Grid>
+
+            <Border Height="1" Background="{StaticResource Hairline}" Margin="4,0,4,5" />
+
+            <Button x:Name="OpenItem" Style="{StaticResource MenuItemButton}" Click="Open_Click">
+                <Grid>
+                    <TextBlock Text="{DynamicResource Tray.Open}" />
+                    <TextBlock x:Name="ShortcutText" Text="{DynamicResource Tray.OpenShortcut}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                               FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                               Foreground="{StaticResource TextMuted}" />
+                </Grid>
+            </Button>
+
+            <Button x:Name="SettingsItem" Style="{StaticResource MenuItemButton}" Click="Settings_Click">
+                <TextBlock Text="{DynamicResource Tray.Settings}" />
+            </Button>
+
+            <Button x:Name="ClearItem" Style="{StaticResource MenuItemButton}" Click="Clear_Click"
+                    Foreground="{StaticResource TextMuted}">
+                <TextBlock Text="{DynamicResource Tray.Clear}" />
+            </Button>
+
+            <Border Height="1" Background="{StaticResource Hairline}" Margin="4,5,4,5" />
+
+            <!-- autostart: the switch is the only item that keeps the menu open -->
+            <Button x:Name="AutoStartItem" Style="{StaticResource MenuItemButton}" Click="AutoStart_Click">
+                <Grid>
+                    <TextBlock Text="{DynamicResource Tray.AutoStart}" VerticalAlignment="Center" />
+                    <Grid HorizontalAlignment="Right" VerticalAlignment="Center" Width="30" Height="17">
+                        <Border x:Name="SwitchTrack" CornerRadius="9" Background="{StaticResource Track}" />
+                        <Border x:Name="SwitchKnob" Width="11" Height="11" CornerRadius="6"
+                                Background="#E8EAF0" HorizontalAlignment="Left" Margin="3,0,0,0">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="KnobShift" />
+                            </Border.RenderTransform>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Button>
+
+            <TextBlock x:Name="StatusText" Text="" Margin="10,0,10,4" Visibility="Collapsed"
+                       FontFamily="{StaticResource UiFont}" FontSize="10.5"
+                       Foreground="{StaticResource Success}" TextWrapping="Wrap" />
+
+            <Border Height="1" Background="{StaticResource Hairline}" Margin="4,2,4,5" />
+
+            <Button x:Name="ExitItem" Style="{StaticResource MenuItemButton}" Click="Exit_Click"
+                    Foreground="{StaticResource TextSecondary}">
+                <TextBlock Text="{DynamicResource Tray.Exit}" />
+            </Button>
+        </StackPanel>
+    </Border>
+</Window>

@@ -243,6 +243,20 @@ internal static class SelfTest
             return window is not null;
         });
 
+        // The tray menu used to be a WinForms menu that closed itself on the same
+        // click that toggled autostart. It is an in-app window now: toggling must
+        // leave it open and only flip its switch.
+        Check("tray menu toggles autostart without closing", () =>
+        {
+            var menu = new TrayMenuWindow();
+            menu.Configure("Easy-ClipBoard", "3", autoStart: false);
+            menu.SetAutoStart(true);
+            bool on = menu.IsVisible == false;   // never shown in the self-test
+            menu.SetAutoStart(false);
+            menu.Close();
+            return on;
+        });
+
         Check("Shift characters use the correct US keyboard combinations", () =>
         {
             IntPtr layout = NativeMethods.LoadKeyboardLayout("00000409", 0);

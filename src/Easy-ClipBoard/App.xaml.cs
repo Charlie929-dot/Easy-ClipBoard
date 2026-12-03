@@ -54,6 +54,18 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        int shotIndex = Array.FindIndex(args,
+            a => a.Equals("--shot", StringComparison.OrdinalIgnoreCase));
+        if (shotIndex >= 0)
+        {
+            string? folder = shotIndex + 1 < args.Length && !args[shotIndex + 1].StartsWith("--")
+                ? args[shotIndex + 1]
+                : null;
+            ScreenshotMode.Run(folder);
+            Shutdown();
+            return;
+        }
+
         _demo = args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
         _mutex = new Mutex(true, _demo ? DemoMutexName : MutexName, out bool createdNew);
         if (!createdNew)
@@ -134,6 +146,13 @@ public partial class App : System.Windows.Application
         _tray.SetAutoStartChecked(_settings.AutoStart);
         _tray.OpenRequested += () => ShowPopup();
         _tray.SettingsRequested += ShowSettings;
+        // The tray menu is an in-app window; while it is up the picker must not be
+        // reaped by the idle timer behind it.
+        _tray.MenuOpened += () => _autoHide?.Stop();
+        _tray.MenuClosed += () =>
+        {
+            if (_popup?.IsOpen == true) RestartAutoHide();
+        };
         _tray.ClearRequested += () =>
         {
             _store.Clear();
@@ -142,17 +161,34 @@ public partial class App : System.Windows.Application
         };
         _tray.AutoStartChanged += enable =>
         {
+            // The demo instance must never touch the real startup entries.
+            if (_demo)
+            {
+                _tray.ApplyAutoStart(enable,
+                    Loc.T(enable ? "Status.AutoStartOn" : "Status.AutoStartOff"), warning: false);
+                return;
+            }
             bool ok = AppSettings.SetAutoStart(enable);
             _settings.AutoStart = ok ? enable : AppSettings.IsAutoStartEnabled();
-            _tray.SetAutoStartChecked(_settings.AutoStart);
             _settings.Save();
-            if (!ok) _tray.Notify("Easy-ClipBoard", Loc.T("Notify.AutoStartFailed"), warning: true);
+            // Keep the menu open: the switch itself plus this line is the feedback.
+            _tray.ApplyAutoStart(
+                _settings.AutoStart,
+                Loc.T(ok
+                    ? (enable ? "Status.AutoStartOn" : "Status.AutoStartOff")
+                    : "Status.AutoStartDenied"),
+                warning: !ok);
         };
         _tray.ExitRequested += ShutdownApp;
 
         if (_demo)
         {
             SeedDemoData();
+            if (args.Any(a => a.Equals("--menu", StringComparison.OrdinalIgnoreCase)))
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() => _tray?.ShowMenu()));
+                return;
+            }
             if (args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)))
             {
                 Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(ShowSettings));
@@ -388,13 +424,24 @@ public partial class App : System.Windows.Application
     {
         if (_settingsWindow is { IsVisible: true })
         {
+            // Coming back from the tray means the window may be behind a maximized
+            // browser; a short topmost bounce brings it back without pinning it.
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+                _settingsWindow.WindowState = WindowState.Normal;
+            _settingsWindow.Activate();
+            _settingsWindow.Topmost = true;
+            _settingsWindow.Topmost = false;
             _settingsWindow.Activate();
             return;
         }
         _settingsWindow = new SettingsWindow(_settings, _store!);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
-        _settingsWindow.Show();
-        _settingsWindow.Activate();
+        var window = _settingsWindow;
+        window.Show();
+        window.Activate();
+        window.Topmost = true;
+        window.Topmost = false;
+        window.Activate();
     }
 
     private void ShutdownApp()
@@ -425,7 +472,7 @@ public partial class App : System.Windows.Application
             Kind = ClipEntryKind.Image,
             Hash = ClipboardItem.ComputeHash("demo-image"),
             Preview = Loc.Format("History.PreviewImage", 320, 200),
-            Detail = Loc.Format("History.DetailImage", 320, 200, Loc.T("Demo.Gradient")),
+            Detail = Loc.Format("History.DetailImage", 320, 200, "24"),
             Png = MakeDemoImage()
         });
         _store.Add(new ClipPayload

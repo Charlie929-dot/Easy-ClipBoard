@@ -152,7 +152,9 @@ internal partial class SettingsWindow : Window
         {
             bool on = string.Equals(_settings.Language, code, StringComparison.OrdinalIgnoreCase);
             button.Background = on ? active : idle;
-            button.Foreground = on ? System.Windows.Media.Brushes.White : (System.Windows.Media.Brush)FindResource("TextSecondary");
+            button.Foreground = on
+                ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x15, 0x16, 0x1A))
+                : (System.Windows.Media.Brush)FindResource("TextSecondary");
         }
     }
 
