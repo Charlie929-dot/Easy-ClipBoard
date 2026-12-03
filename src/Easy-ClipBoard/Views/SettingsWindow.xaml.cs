@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -33,6 +33,8 @@ internal partial class SettingsWindow : Window
         {
             MaxSlider.Value = _settings.MaxItems;
             MaxValue.Text = Loc.Format("Settings.MaxItemsValue", _settings.MaxItems);
+            StoragePath.Text = _store.DataDirectory;
+            StoragePath.ToolTip = _store.DataDirectory;
             AutoStartBox.IsChecked = _settings.AutoStart;
             FollowCursorBox.IsChecked = _settings.PopupFollowCursor;
             KeyboardInputBox.IsChecked = _settings.PasteAsKeyboardInput;
@@ -158,7 +160,40 @@ internal partial class SettingsWindow : Window
         }
     }
 
+    /// <summary>Used by the off-screen screenshot mode to prove the last card is reachable.</summary>
+    public void ScrollToEnd() => BodyScroll.ScrollToEnd();
+
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void OpenFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = _store.DataDirectory,
+                UseShellExecute = true
+            });
+        }
+        catch { Status(Loc.T("Settings.OpenFolderFailed")); }
+    }
+
+    private async void ImportHistory_Click(object sender, RoutedEventArgs e)
+    {
+        ImportHistoryButton.IsEnabled = false;
+        Status(Loc.T("Settings.Importing"));
+        try
+        {
+            var result = await SystemClipboardHistory.ImportAsync(_store);
+            Status(result.Ok
+                ? Loc.Format("Settings.Imported", result.Added)
+                : Loc.Format("Settings.ImportFailed", result.Error ?? ""));
+        }
+        finally
+        {
+            ImportHistoryButton.IsEnabled = true;
+        }
+    }
 
     private void Status(string message)
     {

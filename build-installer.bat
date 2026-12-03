@@ -20,9 +20,7 @@ if errorlevel 1 goto FAIL
 if errorlevel 1 goto FAIL
 "%SDK%" publish "%ROOT%src\Easy-ClipBoard\Easy-ClipBoard.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:EnableCompressionInSingleFile=true -o "%ROOT%dist-installer"
 if errorlevel 1 goto FAIL
-set "STORE="
-if /I "%~1"=="store" set "STORE=/DStoreBuild"
-"%ISCC%" %STORE% "%ROOT%installer.iss"
+"%ISCC%" "%ROOT%installer.iss"
 if errorlevel 1 goto FAIL
 echo Installer built in %ROOT%release\
 exit /b 0

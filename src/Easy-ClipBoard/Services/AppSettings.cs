@@ -26,8 +26,7 @@ internal sealed class AppSettings
     public double? PopupX { get; set; }
     public double? PopupY { get; set; }
 
-    private static readonly string DefaultDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Easy-ClipBoard");
+    private static readonly string DefaultDirectory = AppPaths.DefaultStore;
 
     /// <summary>Demo / test runs redirect settings away from the real user config.</summary>
     public static string? OverrideDirectory { get; set; }
@@ -37,39 +36,36 @@ internal sealed class AppSettings
     private static string Path_ => Path.Combine(DataDirectory, "settings.json");
 
     /// <summary>
-    /// One-time copy from the pre-rename data folder. The old directory is left in
-    /// place so a user can still roll back to an older build without losing data.
+    /// Carry the settings file over from a pre-rename build. History is merged by
+    /// <see cref="HistoryStore.MergeLegacy"/> instead, because copying the whole
+    /// folder only worked when the new folder did not exist yet — which is exactly
+    /// why users who had already run the new build seemed to lose their history.
     /// </summary>
     public static void MigrateLegacyData()
     {
         if (OverrideDirectory is not null) return;
         try
         {
-            string legacy = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipboardWB");
             string current = DefaultDirectory;
-            if (!Directory.Exists(legacy) || Directory.Exists(current)) return;
-
-            Directory.CreateDirectory(current);
-            CopyFiles(legacy, current);
-            string legacyImages = Path.Combine(legacy, "images");
-            if (Directory.Exists(legacyImages))
+            foreach (string legacy in AppPaths.LegacyStores(current))
             {
-                string currentImages = Path.Combine(current, "images");
-                Directory.CreateDirectory(currentImages);
-                CopyFiles(legacyImages, currentImages);
+                CopyFileIfMissing(Path.Combine(legacy, "settings.json"),
+                    Path.Combine(current, "settings.json"));
+                return;
             }
         }
         catch { /* best effort: never block startup because of a migration */ }
     }
 
-    private static void CopyFiles(string from, string to)
+    private static void CopyFileIfMissing(string from, string to)
     {
-        foreach (string file in Directory.GetFiles(from))
+        try
         {
-            try { File.Copy(file, Path.Combine(to, Path.GetFileName(file)), overwrite: false); }
-            catch { /* skip files that are locked or already present */ }
+            if (!File.Exists(from) || File.Exists(to)) return;
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(to)!);
+            File.Copy(from, to, overwrite: false);
         }
+        catch { /* skip files that are locked or already present */ }
     }
 
     public static AppSettings Load()

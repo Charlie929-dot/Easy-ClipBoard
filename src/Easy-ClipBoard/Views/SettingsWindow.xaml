@@ -1,4 +1,4 @@
-<Window x:Class="EasyClipBoard.Views.SettingsWindow"
+﻿<Window x:Class="EasyClipBoard.Views.SettingsWindow"
         x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -98,7 +98,7 @@
                 </Grid>
 
                 <!-- scrollable body -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                <ScrollViewer x:Name="BodyScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
                               PanningMode="VerticalOnly" Margin="0,4,4,2">
                     <StackPanel Margin="18,6,18,14">
@@ -119,7 +119,7 @@
                                                TextAlignment="Right" FontFamily="{StaticResource UiFont}" FontSize="11.5"
                                                Foreground="{StaticResource Accent}" VerticalAlignment="Center" />
                                 </Grid>
-                                <Slider x:Name="MaxSlider" Minimum="10" Maximum="120" TickFrequency="5"
+                                <Slider x:Name="MaxSlider" Minimum="10" Maximum="200" TickFrequency="5"
                                         Value="40" IsSnapToTickEnabled="True" Margin="0,7,0,0"
                                         Style="{StaticResource ThinSlider}"
                                         ValueChanged="MaxSlider_ValueChanged" />
@@ -241,6 +241,54 @@
                                 <TextBlock Grid.Row="4" Text="Esc" Style="{StaticResource KeyText}" />
                                 <TextBlock Grid.Row="4" Grid.Column="1" Text="{DynamicResource Settings.EscHint}" Style="{StaticResource HintText}" />
                             </Grid>
+                        </Border>
+
+                        <!-- local data -->
+                        <TextBlock Text="{DynamicResource Settings.StorageSection}" Style="{StaticResource SectionLabel}" Margin="4,14,0,7" />
+                        <Border Background="#06FFFFFF" BorderBrush="{StaticResource Hairline}"
+                                BorderThickness="1" CornerRadius="10" Padding="14,11">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="{DynamicResource Settings.StorageLocal}"
+                                                   FontFamily="{StaticResource UiFont}" FontSize="12.5"
+                                                   Foreground="{StaticResource TextPrimary}" />
+                                        <TextBlock x:Name="StoragePath" Margin="0,3,0,0"
+                                                   FontFamily="{StaticResource UiFont}" FontSize="10.5"
+                                                   Foreground="{StaticResource TextMuted}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Button x:Name="OpenFolderButton" Grid.Column="1" VerticalAlignment="Center"
+                                            Content="{DynamicResource Settings.OpenFolder}"
+                                            Style="{StaticResource ActionButton}"
+                                            Click="OpenFolder_Click" />
+                                </Grid>
+
+                                <Border Height="1" Background="{StaticResource Hairline}" Margin="0,10" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="{DynamicResource Settings.ImportHistory}"
+                                                   FontFamily="{StaticResource UiFont}" FontSize="12.5"
+                                                   Foreground="{StaticResource TextPrimary}" />
+                                        <TextBlock Text="{DynamicResource Settings.ImportHistoryHint}" Margin="0,3,0,0"
+                                                   FontFamily="{StaticResource UiFont}" FontSize="10.5"
+                                                   Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button x:Name="ImportHistoryButton" Grid.Column="1" VerticalAlignment="Center"
+                                            Content="{DynamicResource Settings.ImportAction}"
+                                            Style="{StaticResource ActionButton}"
+                                            Click="ImportHistory_Click" />
+                                </Grid>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>

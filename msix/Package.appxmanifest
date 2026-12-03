@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
   Microsoft Store replaces Identity/Publisher with the values reserved in Partner Center.
   Local test builds use the placeholders below together with the self-signed dev certificate.
@@ -12,7 +12,7 @@
 
   <Identity Name="Easy-ClipBoard"
             Publisher="CN=Easy-ClipBoard"
-            Version="1.6.0.0"
+            Version="1.8.2.0"
             ProcessorArchitecture="x64" />
 
   <Properties>

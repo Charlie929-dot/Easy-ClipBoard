@@ -36,7 +36,7 @@ internal static class ScreenshotMode
             Capture(history, Path.Combine(dir, "history.png"), 448, 520, selectFirst: true);
 
             var settings = new SettingsWindow(new AppSettings { AutoStart = true, PopupFollowCursor = true }, store);
-            Capture(settings, Path.Combine(dir, "settings.png"), 400, 600, selectFirst: false);
+            Capture(settings, Path.Combine(dir, "settings.png"), 400, 640, selectFirst: false);
 
             var menu = new TrayMenuWindow();
             menu.Configure("Easy-ClipBoard", Loc.Format("Tray.CountLabel", store.Items.Count), autoStart: true);
@@ -49,7 +49,8 @@ internal static class ScreenshotMode
         }
     }
 
-    private static void Capture(Window window, string path, double width, double? height, bool selectFirst)
+    private static void Capture(Window window, string path, double width, double? height, bool selectFirst,
+        Action<Window>? afterLayout = null)
     {
         // Show it far off-screen so Loaded runs: switches, the slider and the
         // language buttons only take their real state once the window is live.
@@ -81,6 +82,8 @@ internal static class ScreenshotMode
             history.SelectIndex(0, animate: false);
             Layout(content, width, height);
         }
+        afterLayout?.Invoke(window);
+        content.UpdateLayout();
 
         double scaleFactor = 1.5;   // crisp on a 125-150% display without shipping huge files
         double pixelHeight = Math.Ceiling(height ?? content.ActualHeight);

@@ -12,7 +12,9 @@
 
 安装包未经数字签名，Windows 可能显示 SmartScreen 提示。源码构建安装包需要 .NET 10 SDK 和 Inno Setup 6 或 7：运行 `build-installer.bat`，结果位于 `release\`。
 
-Microsoft Store 使用 MSIX 包：先运行 `build-installer.bat` 生成 `dist-installer\`，再运行 `msix\build-msix.ps1 -Version 1.6.1.0`，结果位于 `release\Easy-ClipBoard_1.6.1.0_x64.msix`。脚本工作目录中的 `Package.appxmanifest` 使用占位 Identity/Publisher，提交前需替换为 Partner Center 保留的值；完整步骤见 [`msix/README.md`](msix/README.md)。
+Microsoft Store 只收 MSIX，仓库里不再生成 per-machine 的 EXE 安装包。运行 `build-msix.bat`（会先把自包含版本发布到 `dist-msix\`，再调用 `makeappx` 打包），结果位于 `release\Easy-ClipBoard_1.8.2.0_x64.msix`。版本号也可以作为第一个参数传入：`build-msix.bat 1.8.3.0`。清单里的 Identity/Publisher 只是占位，提交前用 Partner Center 保留的值重新打包即可；完整步骤见 [`msix/README.md`](msix/README.md)。
+
+**数据放在哪：** 桌面版和便携版共用 `%APPDATA%\Easy-ClipBoard\`（`history.json`、`images\`、`settings.json`），与安装目录无关，覆盖安装或换版本都不会丢。首次启动会把旧版 `ClipboardWB` 目录里的历史按内容去重合并进来；如果列表还是空的，会从 Windows 自带的 `Win+V` 历史里带入最近 25 条。设置窗口底部可以直接打开这个文件夹。MSIX 版受 Windows 包容器限制，`%APPDATA%` 会被重定向到包内目录，所以它在首次启动时做同样的合并来接手桌面版数据。
 
 ## 快速开始
 

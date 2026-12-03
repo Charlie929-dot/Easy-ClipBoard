@@ -16,6 +16,7 @@ internal sealed class HistoryStore
     private readonly string _historyPath;
     private readonly string _imageDir;
     private readonly DispatcherTimer _saveTimer;
+    private readonly object _saveGate = new();
 
     public ObservableCollection<ClipboardItem> Items { get; } = new();
 
@@ -27,8 +28,7 @@ internal sealed class HistoryStore
 
     public HistoryStore(string? root = null, int maxItems = 40)
     {
-        _root = root ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Easy-ClipBoard");
+        _root = root ?? AppSettings.DataDirectory;
         _historyPath = Path.Combine(_root, "history.json");
         _imageDir = Path.Combine(_root, "images");
         MaxItems = maxItems;
@@ -45,12 +45,14 @@ internal sealed class HistoryStore
     /// <summary>Number of pinned rows. Every mutation keeps them in indices [0, PinnedCount).</summary>
     private int PinnedCount => Items.Count(i => i.Pinned);
 
-    public void Add(ClipPayload payload)
+    /// <summary>Adds or bumps an entry. Returns true when a new row was created.</summary>
+    public bool Add(ClipPayload payload, DateTime? createdAt = null)
     {
+        bool created = false;
         var existing = Items.FirstOrDefault(i => i.Hash == payload.Hash);
         if (existing is not null)
         {
-            existing.CreatedAt = DateTime.Now;
+            existing.CreatedAt = createdAt ?? DateTime.Now;
             if (!existing.Pinned)
             {
                 int index = Items.IndexOf(existing);
@@ -70,7 +72,7 @@ internal sealed class HistoryStore
                 Png = payload.Png,
                 Preview = payload.Preview,
                 Detail = payload.Detail,
-                CreatedAt = DateTime.Now
+                CreatedAt = createdAt ?? DateTime.Now
             };
             if (payload.Png is not null)
             {
@@ -79,12 +81,14 @@ internal sealed class HistoryStore
                 item.Thumbnail = MakeThumbnail(item.Png);
             }
             Items.Insert(PinnedCount, item);       // never jump ahead of a pinned row
+            created = true;
         }
 
         Trim();
         RefreshIndices();
         RequestSave();
         Changed?.Invoke();
+        return created;
     }
 
     public void Remove(ClipboardItem item)
@@ -141,6 +145,93 @@ internal sealed class HistoryStore
         Trim();
         RefreshIndices();
         RequestSave();
+    }
+
+    /// <summary>
+    /// One-time merge of a pre-rename store (or a store left by an older build).
+    /// Rows are matched by content hash, so running this twice cannot duplicate
+    /// anything. If the merged set is larger than the current capacity, capacity
+    /// grows (up to <paramref name="ceiling"/>) instead of evicting what was just
+    /// restored.
+    /// </summary>
+    public int MergeLegacy(string legacyRoot, int ceiling = 200)
+    {
+        string file = Path.Combine(legacyRoot, "history.json");
+        if (!File.Exists(file)) return 0;
+
+        List<ClipboardItem>? legacy;
+        try
+        {
+            legacy = JsonSerializer.Deserialize<List<ClipboardItem>>(
+                File.ReadAllText(file), JsonOptions);
+        }
+        catch { return 0; }
+        if (legacy is null || legacy.Count == 0) return 0;
+
+        var known = new HashSet<string>(Items.Select(i => i.Hash), StringComparer.Ordinal);
+        string legacyImages = Path.Combine(legacyRoot, "images");
+        int added = 0;
+
+        foreach (var old in legacy.OrderByDescending(i => i.CreatedAt))
+        {
+            if (string.IsNullOrEmpty(old.Hash) || !known.Add(old.Hash)) continue;
+
+            string? imagePath = null;
+            if (!string.IsNullOrEmpty(old.ImageFile))
+            {
+                string source = Path.Combine(legacyImages, Path.GetFileName(old.ImageFile));
+                if (File.Exists(source))
+                {
+                    string target = Path.Combine(_imageDir, Guid.NewGuid().ToString("N") + ".png");
+                    try
+                    {
+                        File.Copy(source, target, overwrite: true);
+                        imagePath = target;
+                    }
+                    catch { /* leave the row without an image rather than dropping it */ }
+                }
+            }
+
+            // An image row without its PNG would render as an empty card.
+            if (old.Kind == ClipEntryKind.Image && imagePath is null) continue;
+
+            var item = new ClipboardItem
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Kind = old.Kind,
+                Hash = old.Hash,
+                Text = old.Text,
+                Files = old.Files,
+                Preview = old.Preview,
+                Detail = old.Detail,
+                CreatedAt = old.CreatedAt,
+                Pinned = old.Pinned,
+                ImageFile = imagePath is null ? null : Path.GetFileName(imagePath)
+            };
+            if (imagePath is not null)
+            {
+                item.ImagePath = imagePath;
+                item.Thumbnail = MakeThumbnailFromFile(imagePath);
+            }
+            Items.Add(item);
+            added++;
+        }
+
+        if (added == 0) return 0;
+
+        // Pinned rows stay on top; everything else keeps its original timestamp order.
+        var ordered = Items.OrderByDescending(i => i.Pinned)
+                           .ThenByDescending(i => i.CreatedAt)
+                           .ToList();
+        Items.Clear();
+        foreach (var item in ordered) Items.Add(item);
+
+        if (Items.Count > MaxItems) MaxItems = Math.Min(Math.Max(ceiling, MaxItems), Items.Count);
+        Trim();
+        RefreshIndices();
+        SaveNow();
+        Changed?.Invoke();
+        return added;
     }
 
     public void RefreshIndices()
@@ -227,43 +318,72 @@ internal sealed class HistoryStore
 
     public void SaveNow()
     {
-        try
+        lock (_saveGate)
         {
-            Directory.CreateDirectory(_root);
-            string json = JsonSerializer.Serialize(Items.ToList(), JsonOptions);
-            string temp = _historyPath + ".tmp";
-            File.WriteAllText(temp, json);
-            File.Move(temp, _historyPath, true);
+            try
+            {
+                Directory.CreateDirectory(_root);
+                string json = JsonSerializer.Serialize(Items.ToList(), JsonOptions);
+                string temp = _historyPath + ".tmp";
+                File.WriteAllText(temp, json);
+
+                // Keep the previous good copy. If the app is killed mid-write (an
+                // installer closing it, a power cut), Load() can still recover.
+                try
+                {
+                    if (File.Exists(_historyPath))
+                    {
+                        File.Copy(_historyPath, _historyPath + ".bak", overwrite: true);
+                    }
+                }
+                catch { /* a missing backup must never block the real save */ }
+
+                File.Move(temp, _historyPath, overwrite: true);
+            }
+            catch { /* never crash the tray app over a disk hiccup */ }
         }
-        catch { /* never crash the tray app over a disk hiccup */ }
     }
 
     private void Load()
     {
+        // The .bak copy is one save behind; it only wins when the main file is
+        // unreadable, which is exactly the case a half-written file produces.
+        if (!TryLoad(_historyPath) && !TryLoad(_historyPath + ".bak")) return;
+        Trim();
+        RefreshIndices();
+    }
+
+    private bool TryLoad(string path)
+    {
         try
         {
-            if (!File.Exists(_historyPath)) return;
+            if (!File.Exists(path)) return false;
             var items = JsonSerializer.Deserialize<List<ClipboardItem>>(
-                File.ReadAllText(_historyPath), JsonOptions);
-            if (items is null) return;
+                File.ReadAllText(path), JsonOptions);
+            if (items is null) return false;
+
+            Items.Clear();
             // Older files may have pinned rows scattered through the list; restore
             // the invariant (stable within each section) before anything else runs.
             foreach (var item in items.Where(i => i.Pinned).Concat(items.Where(i => !i.Pinned)))
             {
                 if (!string.IsNullOrEmpty(item.ImageFile))
                 {
-                    string path = Path.Combine(_imageDir, Path.GetFileName(item.ImageFile));
-                    if (File.Exists(path))
+                    string imagePath = Path.Combine(_imageDir, Path.GetFileName(item.ImageFile));
+                    if (File.Exists(imagePath))
                     {
-                        item.ImagePath = path;
-                        item.Thumbnail = MakeThumbnailFromFile(path);
+                        item.ImagePath = imagePath;
+                        item.Thumbnail = MakeThumbnailFromFile(imagePath);
                     }
                 }
                 Items.Add(item);
             }
-            Trim();
-            RefreshIndices();
+            return true;
         }
-        catch { /* corrupt/older history: just start fresh */ }
+        catch
+        {
+            Items.Clear();
+            return false;   // corrupt/older history: try the backup next
+        }
     }
 }

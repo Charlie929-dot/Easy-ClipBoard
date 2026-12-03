@@ -127,6 +127,80 @@ internal static class SelfTest
             Check("indices are 1-based and contiguous", () =>
                 reloaded.Items.Select((item, i) => item.Index == i + 1).All(ok => ok));
 
+            Check("legacy history merges once and grows capacity to fit", () =>
+            {
+                string legacyRoot = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Legacy");
+                string currentRoot = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Merged");
+                HistoryStore? old = null;
+                HistoryStore? current = null;
+                try
+                {
+                    old = new HistoryStore(legacyRoot, 20);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        old.Add(TextPayload("legacy-" + i));
+                    }
+                    old.SaveNow();
+
+                    current = new HistoryStore(currentRoot, 2);
+                    current.Add(TextPayload("legacy-0"));   // duplicate, must not be added twice
+                    current.Add(TextPayload("newest"));
+                    int added = current.MergeLegacy(legacyRoot);
+                    bool merged = added == 3 && current.Items.Count == 5 && current.MaxItems >= 5;
+
+                    int again = current.MergeLegacy(legacyRoot);
+                    bool noDuplicates = again == 0 && current.Items.Count == 5;
+                    return merged && noDuplicates;
+                }
+                finally
+                {
+                    try { if (Directory.Exists(legacyRoot)) Directory.Delete(legacyRoot, true); } catch { }
+                    try { if (Directory.Exists(currentRoot)) Directory.Delete(currentRoot, true); } catch { }
+                }
+            });
+
+            Check("an explicitly cleared history stays cleared", () =>
+            {
+                string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Cleared");
+                try
+                {
+                    var s = new HistoryStore(root, 20);
+                    s.Add(TextPayload("gone"));
+                    s.SaveNow();                  // main = 1 item
+                    s.SaveNow();                  // .bak = 1 item
+                    s.Clear();
+                    s.SaveNow();                  // main = [], .bak still has the old row
+                    var reopened = new HistoryStore(root, 20);
+                    return reopened.Items.Count == 0;
+                }
+                finally
+                {
+                    try { if (Directory.Exists(root)) Directory.Delete(root, true); } catch { }
+                }
+            });
+
+            Check("a corrupt history falls back to the .bak copy", () =>
+            {
+                string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Backup");
+                HistoryStore? s = null;
+                try
+                {
+                    s = new HistoryStore(root, 20);
+                    s.Add(TextPayload("survives"));
+                    s.SaveNow();
+                    s.Add(TextPayload("second"));
+                    s.SaveNow();                      // .bak now holds "survives"
+                    File.WriteAllText(Path.Combine(root, "history.json"), "{ not json");
+
+                    var recovered = new HistoryStore(root, 20);
+                    return recovered.Items.Count == 1 && recovered.Items[0].Preview == "survives";
+                }
+                finally
+                {
+                    try { if (Directory.Exists(root)) Directory.Delete(root, true); } catch { }
+                }
+            });
+
             Check("history images load on demand, not into memory at startup", () =>
             {
                 string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Image");
@@ -532,6 +606,15 @@ internal static class SelfTest
         Hash = ClipboardItem.ComputeHash("pin test " + name),
         Preview = name,
         Detail = "2 字符",
+        Text = name
+    };
+
+    private static ClipPayload TextPayload(string name) => new()
+    {
+        Kind = ClipEntryKind.Text,
+        Hash = ClipboardItem.ComputeHash("text " + name),
+        Preview = name,
+        Detail = "test",
         Text = name
     };
 

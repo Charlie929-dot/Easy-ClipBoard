@@ -102,8 +102,37 @@ public partial class App : System.Windows.Application
         if (!string.IsNullOrWhiteSpace(languageArg)) _settings.Language = languageArg;
         Loc.Apply(_settings.Language);
         _store = new HistoryStore(root, _settings.MaxItems);
+        int mergedLegacy = 0;
+        if (!_demo)
+        {
+            // The 1.6 rename left some users with two folders; merge the old one
+            // instead of silently starting from an empty list.
+            mergedLegacy = DataMigration.MergeLegacyHistory(_store);
+            if (mergedLegacy > 0)
+            {
+                _settings.MaxItems = _store.MaxItems;
+                _settings.Save();
+            }
+        }
         _monitor = new ClipboardMonitor();
         _paste = new PasteService();
+
+        if (args.Any(a => a.Equals("--import-history", StringComparison.OrdinalIgnoreCase)))
+        {
+            // Diagnostics hook: report what the Win+V bridge can see, then exit.
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(async () =>
+            {
+                var result = await SystemClipboardHistory.ImportAsync(_store);
+                try
+                {
+                    File.WriteAllText(Path.Combine(Path.GetTempPath(), "cliphistory.log"),
+                        $"added={result.Added}{Environment.NewLine}error={result.Error}{Environment.NewLine}items={_store.Items.Count}");
+                }
+                catch { /* diagnostics only */ }
+                Shutdown();
+            }));
+            return;
+        }
 
         _popup = new HistoryWindow();
         _popup.Bind(_store);
@@ -187,6 +216,26 @@ public partial class App : System.Windows.Application
                 warning: !ok);
         };
         _tray.ExitRequested += ShutdownApp;
+
+        if (mergedLegacy > 0)
+        {
+            _tray.Notify("Easy-ClipBoard", Loc.Format("Notify.LegacyMerged", mergedLegacy));
+        }
+        else if (!_demo && DataMigration.ShouldSeedFromSystemHistory(_store))
+        {
+            // A first run should not look empty when Windows already remembers what
+            // the user copied. Runs once; an explicit "clear history" is respected.
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(async () =>
+            {
+                var seeded = await SystemClipboardHistory.ImportAsync(_store);
+                // Only remember success: a transient failure should retry next launch.
+                if (seeded.Ok) DataMigration.MarkSystemHistorySeeded(_store);
+                if (seeded.Added > 0)
+                {
+                    _tray?.Notify("Easy-ClipBoard", Loc.Format("Notify.HistorySeeded", seeded.Added));
+                }
+            }));
+        }
 
         if (_demo)
         {

@@ -6,6 +6,7 @@
 [Dd]ist-sc/
 [Dd]ist-keyboard/
 [Dd]ist-installer/
+[Dd]ist-msix/
 release/
 *.user
 *.suo

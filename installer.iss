@@ -1,5 +1,5 @@
 #define MyAppName "Easy-ClipBoard"
-#define MyAppVersion "1.8.1"
+#define MyAppVersion "1.8.2"
 #define MyAppExeName "Easy-ClipBoard.exe"
 
 [Setup]
@@ -7,24 +7,15 @@ AppId={{8D5A54D1-646E-45AF-B38E-6A2642DAA02B}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher=Easy-ClipBoard
-#ifdef StoreBuild
-; Microsoft Store runs EXE installers as SYSTEM: install per-machine so the app
-; lands in Program Files instead of the SYSTEM profile.
-DefaultDirName={autopf}\Easy-ClipBoard
-PrivilegesRequired=admin
-#else
+; Per-user only. The Microsoft Store build is a separate MSIX package; there is
+; deliberately no per-machine EXE variant any more.
 DefaultDirName={localappdata}\Programs\Easy-ClipBoard
 PrivilegesRequired=lowest
-#endif
 DefaultGroupName=Easy-ClipBoard
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=release
-#ifdef StoreBuild
-OutputBaseFilename=Easy-ClipBoard-Setup-{#MyAppVersion}-store-win-x64
-#else
 OutputBaseFilename=Easy-ClipBoard-Setup-{#MyAppVersion}-win-x64
-#endif
 SetupIconFile=assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2
@@ -43,6 +34,14 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Source: "dist-installer\Easy-ClipBoard.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist-installer\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist-installer\*.dll"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; Overwriting an existing .lnk can fail with "IPersistFile::Save failed; code
+; 0x80070005" while the shell still has the old shortcut mapped. Removing them
+; first makes reinstalls deterministic (verified by installing twice in a row).
+Type: files; Name: "{group}\Easy-ClipBoard.lnk"
+Type: files; Name: "{group}\Uninstall Easy-ClipBoard.lnk"
+Type: files; Name: "{autodesktop}\Easy-ClipBoard.lnk"
 
 [Icons]
 Name: "{group}\Easy-ClipBoard"; Filename: "{app}\{#MyAppExeName}"
