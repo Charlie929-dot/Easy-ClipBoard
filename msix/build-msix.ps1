@@ -2,6 +2,7 @@ param(
     [string]$Version = "1.6.0.0",
     [string]$Publisher = "CN=ClipboardWB",
     [string]$IdentityName = "ClipboardWB",
+    [string]$PublisherDisplayName = "ClipboardWB",
     [switch]$Sign
 )
 
@@ -31,6 +32,7 @@ Copy-Item $assets (Join-Path $payload "Assets") -Recurse
 $doc.Package.Identity.Version = $Version
 $doc.Package.Identity.Publisher = $Publisher
 $doc.Package.Identity.Name = $IdentityName
+$doc.Package.Properties.PublisherDisplayName = $PublisherDisplayName
 $doc.Save((Join-Path $payload "AppxManifest.xml"))
 
 $out = Join-Path $root "release\ClipboardWB_${Version}_x64.msix"
