@@ -12,7 +12,7 @@
 
 安装包未经数字签名，Windows 可能显示 SmartScreen 提示。源码构建安装包需要 .NET 10 SDK 和 Inno Setup 6 或 7：运行 `build-installer.bat`，结果位于 `release\`。
 
-Microsoft Store 使用 MSIX 包：先运行 `build-installer.bat` 生成 `dist-installer\`，再运行 `msix\build-msix.ps1 -Version 1.6.1.0`，结果位于 `release\ClipboardWB_1.6.1.0_x64.msix`。脚本工作目录中的 `Package.appxmanifest` 使用占位 Identity/Publisher，提交前需替换为 Partner Center 保留的值。
+Microsoft Store 使用 MSIX 包：先运行 `build-installer.bat` 生成 `dist-installer\`，再运行 `msix\build-msix.ps1 -Version 1.6.1.0`，结果位于 `release\ClipboardWB_1.6.1.0_x64.msix`。脚本工作目录中的 `Package.appxmanifest` 使用占位 Identity/Publisher，提交前需替换为 Partner Center 保留的值；完整步骤见 [`msix/README.md`](msix/README.md)。
 
 ## 快速开始
 
