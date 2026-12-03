@@ -1,5 +1,5 @@
 #define MyAppName "Easy-ClipBoard"
-#define MyAppVersion "1.8.0"
+#define MyAppVersion "1.8.1"
 #define MyAppExeName "Easy-ClipBoard.exe"
 
 [Setup]

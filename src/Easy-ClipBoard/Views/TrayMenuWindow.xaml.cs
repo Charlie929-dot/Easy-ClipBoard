@@ -23,10 +23,9 @@ internal partial class TrayMenuWindow : Window
     private readonly DispatcherTimer _statusTimer;
     private readonly DispatcherTimer _outsideWatch;
     private bool _autoStart;
-    private bool _wasActive;
     private bool _wasButtonDown;
     private bool _closing;
-    private long _shownAt;
+    private long _openedAt;
 
     public event Action? OpenRequested;
     public event Action? SettingsRequested;
@@ -47,18 +46,10 @@ internal partial class TrayMenuWindow : Window
             StatusText.Visibility = Visibility.Collapsed;
         };
 
-        // A click on the desktop (or another window) dismisses the menu. Only a
-        // window that actually got activated can deactivate; if the shell refuses
-        // the foreground hand-off, the outside-click watch below takes over.
-        Activated += (_, _) => { _wasActive = true; Trace("activated"); };
-        Deactivated += (_, _) =>
-        {
-            Trace($"deactivated wasActive={_wasActive} age={Environment.TickCount64 - _shownAt}");
-            if (_wasActive && Environment.TickCount64 - _shownAt > 140) Dismiss();
-        };
-
-        // Polling beats a global mouse hook here: it only runs while the menu is
-        // up, needs no extra native plumbing, and works even without activation.
+        // Dismissal is driven by the outside-click watch, not by Deactivated: the
+        // shell can hand focus back to the taskbar right after a tray click, and
+        // closing on that first deactivation made the menu flash and vanish.
+        // Polling needs no extra native plumbing and works even without activation.
         _outsideWatch = new DispatcherTimer(DispatcherPriority.Input)
         {
             Interval = TimeSpan.FromMilliseconds(60)
@@ -121,7 +112,10 @@ internal partial class TrayMenuWindow : Window
     public void ShowAtCursor()
     {
         Trace("show begin");
-        Opacity = 0;
+        // A layered window whose own Opacity is animated can stay fully transparent
+        // (alpha 0) on some drivers. Keep the window opaque and fade the card.
+        Opacity = 1;
+        Card.Opacity = 0;
         Show();
         UpdateLayout();
         Trace($"shown size={ActualWidth}x{ActualHeight}");
@@ -141,7 +135,7 @@ internal partial class TrayMenuWindow : Window
         Left = x;
         Top = y;
 
-        _shownAt = Environment.TickCount64;
+        _openedAt = Environment.TickCount64;
         Activate();
         Trace($"activate -> {IsActive}");
         if (!IsActive)
@@ -152,15 +146,15 @@ internal partial class TrayMenuWindow : Window
             if (hwnd != IntPtr.Zero) NativeMethods.SetForegroundWindow(hwnd);
             Activate();
         }
-        _wasActive = IsActive;
         Trace($"after retry active={IsActive} left={Left} top={Top}");
         OpenItem.Focus();
         _outsideWatch.Start();
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
         CardShift.BeginAnimation(TranslateTransform.YProperty,
             new DoubleAnimation(4, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+        Card.BeginAnimation(UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
     }
 
     private double DeviceScale =>
@@ -191,6 +185,14 @@ internal partial class TrayMenuWindow : Window
     {
         bool down = (NativeMethods.GetAsyncKeyState(0x01) & 0x8000) != 0   // left button
                  || (NativeMethods.GetAsyncKeyState(0x02) & 0x8000) != 0;  // right button
+
+        // A click that was already in flight when the menu opened (or the release
+        // of the tray click itself) must not dismiss it; give the menu a moment.
+        if (Environment.TickCount64 - _openedAt < 260)
+        {
+            _wasButtonDown = down;
+            return;
+        }
         if (down && !_wasButtonDown)
         {
             NativeMethods.GetCursorPos(out var point);
@@ -199,9 +201,11 @@ internal partial class TrayMenuWindow : Window
             double y = point.Y * scale;
             if (x < Left || x > Left + ActualWidth || y < Top || y > Top + ActualHeight)
             {
+                Trace($"outside click x={x:F0} y={y:F0} rect={Left:F0},{Top:F0} {ActualWidth:F0}x{ActualHeight:F0}");
                 Dismiss();
                 return;
             }
+            // inside: the item under the pointer owns this click
         }
         _wasButtonDown = down;
     }
@@ -261,6 +265,7 @@ internal partial class TrayMenuWindow : Window
 
     private void CloseThen(Action action)
     {
+        Trace("item activated");
         Dismiss();
         action();
     }

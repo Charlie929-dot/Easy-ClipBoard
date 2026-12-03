@@ -62,7 +62,12 @@ internal sealed class TrayService : IDisposable
 
     public void ShowMenu()
     {
-        CloseMenu();
+        // Right-click again closes the menu instead of reopening it.
+        if (_menu is not null)
+        {
+            CloseMenu();
+            return;
+        }
 
         var menu = new TrayMenuWindow();
         menu.Configure("Easy-ClipBoard", Loc.Format("Tray.CountLabel", _count), _autoStart);

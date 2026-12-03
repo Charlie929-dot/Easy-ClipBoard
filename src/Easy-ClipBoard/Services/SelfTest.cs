@@ -250,11 +250,15 @@ internal static class SelfTest
         {
             var menu = new TrayMenuWindow();
             menu.Configure("Easy-ClipBoard", "3", autoStart: false);
-            menu.SetAutoStart(true);
-            bool on = menu.IsVisible == false;   // never shown in the self-test
-            menu.SetAutoStart(false);
+            menu.SetAutoStart(true, animate: false);
+            bool on = Math.Abs(menu.KnobShift.X - 13) < 0.1;
+            menu.ShowStatus("Added to startup", warning: false);
+            bool status = menu.StatusText.Visibility == Visibility.Visible;
+            bool stillOpen = !menu.IsVisible;    // never shown, so it cannot have closed
+            menu.SetAutoStart(false, animate: false);
+            bool off = Math.Abs(menu.KnobShift.X) < 0.1;
             menu.Close();
-            return on;
+            return on && off && status && stillOpen;
         });
 
         Check("Shift characters use the correct US keyboard combinations", () =>
