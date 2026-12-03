@@ -13,8 +13,11 @@ public partial class App : System.Windows.Application
 {
     private const string MutexName = @"Local\Easy-ClipBoard.SingleInstance.v1";
     private const string DemoMutexName = @"Local\Easy-ClipBoard.DemoInstance.v1";
+    private const string ActivateEventName = @"Local\Easy-ClipBoard.Activate.v1";
 
     private Mutex? _mutex;
+    private EventWaitHandle? _activateEvent;
+    private Thread? _activateThread;
     private AppSettings _settings = new();
     private HistoryStore? _store;
     private ClipboardMonitor? _monitor;
@@ -70,9 +73,13 @@ public partial class App : System.Windows.Application
         _mutex = new Mutex(true, _demo ? DemoMutexName : MutexName, out bool createdNew);
         if (!createdNew)
         {
+            // A second launch used to vanish without a trace. Ask the instance that
+            // owns the mutex to show its panel instead.
+            SignalRunningInstance();
             Shutdown();
             return;
         }
+        if (!_demo) StartActivationListener();
 
         string? root = _demo
             ? Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.Demo")
@@ -232,6 +239,46 @@ public partial class App : System.Windows.Application
 
         _monitor.Changed += payload => Dispatcher.Invoke(() => _store.Add(payload));
         _monitor.Start();
+    }
+
+    /// <summary>Wake the instance that already holds the single-instance mutex.</summary>
+    private static void SignalRunningInstance()
+    {
+        try
+        {
+            if (EventWaitHandle.TryOpenExisting(ActivateEventName, out EventWaitHandle? handle))
+            {
+                handle.Set();
+                handle.Dispose();
+            }
+        }
+        catch { /* no listener (older build); exiting quietly is still correct */ }
+    }
+
+    private void StartActivationListener()
+    {
+        try
+        {
+            _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+            _activateThread = new Thread(() =>
+            {
+                while (true)
+                {
+                    try
+                    {
+                        if (_activateEvent is null || !_activateEvent.WaitOne()) return;
+                    }
+                    catch (ObjectDisposedException) { return; }
+                    Dispatcher.BeginInvoke(new Action(ShowPopup));
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "Easy-ClipBoard activate listener"
+            };
+            _activateThread.Start();
+        }
+        catch { /* activation is a convenience, never a startup requirement */ }
     }
 
     private bool OnKey(KeyInfo info)
@@ -459,6 +506,7 @@ public partial class App : System.Windows.Application
         _hook?.Dispose();
         _store?.SaveNow();
         _tray?.Dispose();
+        try { _activateEvent?.Dispose(); } catch { /* ignore */ }
         try { _mutex?.ReleaseMutex(); } catch { /* not owned anymore */ }
         _mutex?.Dispose();
         base.OnExit(e);

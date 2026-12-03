@@ -38,7 +38,8 @@ goto END
 
 :FAIL
 echo.
-echo Build failed.
+echo Build failed. See the messages above.
+pause
 exit /b 1
 
 :END
