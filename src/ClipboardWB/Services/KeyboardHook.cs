@@ -80,7 +80,7 @@ internal sealed class KeyboardHook : IDisposable
             NativeMethods.WH_KEYBOARD_LL, _proc, NativeMethods.GetModuleHandle(null), 0);
         if (_handle == IntPtr.Zero)
             throw new InvalidOperationException(
-                $"无法安装全局键盘钩子 (Win32 error {Marshal.GetLastWin32Error()})。请确认没有被安全软件拦截。");
+                Loc.Format("Error.HookInstall", Marshal.GetLastWin32Error()));
     }
 
     private static bool Mod(int vk) => (NativeMethods.GetAsyncKeyState(vk) & 0x8000) != 0;

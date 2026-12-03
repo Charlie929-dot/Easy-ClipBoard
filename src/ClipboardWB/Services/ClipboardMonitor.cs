@@ -86,8 +86,10 @@ internal sealed class ClipboardMonitor
             {
                 Kind = ClipEntryKind.Files,
                 Hash = ClipboardItem.ComputeHash(joined),
-                Preview = files.Length > 1 ? $"{first} 等 {files.Length} 个文件" : first,
-                Detail = $"{files.Length} 个文件",
+                Preview = files.Length > 1
+                    ? Loc.Format("History.PreviewFiles", first, files.Length - 1)
+                    : first,
+                Detail = Loc.Format("History.DetailFiles", files.Length),
                 Files = files
             };
         }
@@ -106,8 +108,9 @@ internal sealed class ClipboardMonitor
             {
                 Kind = ClipEntryKind.Image,
                 Hash = ClipboardItem.ComputeHash(png),
-                Preview = $"图片 {source.PixelWidth} × {source.PixelHeight}",
-                Detail = $"{source.PixelWidth}×{source.PixelHeight} · {png.Length / 102f:0.#} KB",
+                Preview = Loc.Format("History.PreviewImage", source.PixelWidth, source.PixelHeight),
+                Detail = Loc.Format("History.DetailImage", source.PixelWidth, source.PixelHeight,
+                    (png.Length / 102f).ToString("0.#")),
                 Png = png
             };
         }
@@ -121,7 +124,9 @@ internal sealed class ClipboardMonitor
                 Kind = ClipEntryKind.Text,
                 Hash = ClipboardItem.ComputeHash(text),
                 Preview = Collapse(text),
-                Detail = $"{text.Length} 字符" + (text.Contains('\n') ? " · 多行" : ""),
+                Detail = text.Contains('\n')
+                    ? Loc.Format("History.DetailMultiline", text.Length)
+                    : Loc.Format("History.DetailChars", text.Length),
                 Text = text
             };
         }

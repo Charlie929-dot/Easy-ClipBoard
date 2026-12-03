@@ -110,6 +110,14 @@ internal partial class HistoryWindow : Window
         _view.Filter = RowMatchesQuery;
         store.Changed += RefreshMeta;
         RefreshMeta();
+        UpdateSearchChrome();
+    }
+
+    /// <summary>Re-render language-dependent strings after a live language switch.</summary>
+    public void RefreshLanguage()
+    {
+        RefreshMeta();
+        UpdateSearchChrome();
     }
 
     public int SelectedIndex => List.SelectedIndex;
@@ -123,12 +131,12 @@ internal partial class HistoryWindow : Window
     {
         int count = List.Items.Count;
         int total = _store?.Items.Count ?? count;
-        CountText.Text = count == total ? count + " 条" : count + " / " + total + " 条";
+        CountText.Text = count == total
+            ? Loc.Format("History.Count", count)
+            : Loc.Format("History.CountFiltered", count, total);
         EmptyHint.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyTitle.Text = total == 0 ? "还没有记录" : "没有匹配项";
-        EmptySubtitle.Text = total == 0
-            ? "复制任意内容后，按 Ctrl + V 就会出现在这里"
-            : "换个关键词试试，或按 Esc 退出搜索";
+        EmptyTitle.Text = Loc.T(total == 0 ? "History.EmptyTitle" : "History.NoMatchTitle");
+        EmptySubtitle.Text = Loc.T(total == 0 ? "History.EmptySubtitle" : "History.NoMatchSubtitle");
 
         if (string.IsNullOrWhiteSpace(_query))
         {
@@ -288,7 +296,7 @@ internal partial class HistoryWindow : Window
     private void UpdateSearchChrome()
     {
         bool empty = string.IsNullOrEmpty(_query);
-        SearchHint.Text = IsSearchActive ? "输入关键词过滤…" : "Ctrl + F 或点击搜索";
+        SearchHint.Text = Loc.T(IsSearchActive ? "Search.Placeholder" : "Search.Idle");
         SearchHint.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         SearchBar.BorderBrush = IsSearchActive ? SearchBorderActive : SearchBorderIdle;
         SearchBar.Background = IsSearchActive ? SearchFillActive : SearchFillIdle;

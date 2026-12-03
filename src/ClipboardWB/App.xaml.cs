@@ -75,6 +75,12 @@ public partial class App : System.Windows.Application
             AppSettings.OverrideDirectory = root;
         }
         _settings = AppSettings.Load();
+        // --lang=en-US lets the demo render another language without touching settings.
+        string? languageArg = args
+            .FirstOrDefault(a => a.StartsWith("--lang=", StringComparison.OrdinalIgnoreCase))?
+            ["--lang=".Length..];
+        if (!string.IsNullOrWhiteSpace(languageArg)) _settings.Language = languageArg;
+        Loc.Apply(_settings.Language);
         _store = new HistoryStore(root, _settings.MaxItems);
         _monitor = new ClipboardMonitor();
         _paste = new PasteService();
@@ -131,7 +137,7 @@ public partial class App : System.Windows.Application
         {
             _store.Clear();
             _tray.SetCount(0);
-            _tray.Notify("ClipboardWB", "历史已清空");
+            _tray.Notify("ClipboardWB", Loc.T("Notify.Cleared"));
         };
         _tray.AutoStartChanged += enable =>
         {
@@ -139,7 +145,7 @@ public partial class App : System.Windows.Application
             _settings.AutoStart = ok ? enable : AppSettings.IsAutoStartEnabled();
             _tray.SetAutoStartChecked(_settings.AutoStart);
             _settings.Save();
-            if (!ok) _tray.Notify("ClipboardWB", "无法修改启动项", warning: true);
+            if (!ok) _tray.Notify("ClipboardWB", Loc.T("Notify.AutoStartFailed"), warning: true);
         };
         _tray.ExitRequested += ShutdownApp;
 
@@ -313,7 +319,7 @@ public partial class App : System.Windows.Application
             }
             catch (Exception)
             {
-                _tray?.Notify("ClipboardWB", "读取剪贴板失败，请重试", warning: true);
+                _tray?.Notify("ClipboardWB", Loc.T("Error.ClipboardRead"), warning: true);
             }
         }));
         return true;
@@ -370,6 +376,13 @@ public partial class App : System.Windows.Application
         _autoHide.Start();
     }
 
+    /// <summary>Re-render tray and picker strings after a live language switch.</summary>
+    public void RefreshLanguage()
+    {
+        _popup?.RefreshLanguage();
+        _tray?.RefreshLanguage(_store?.Items.Count ?? 0);
+    }
+
     private void ShowSettings()
     {
         if (_settingsWindow is { IsVisible: true })
@@ -410,16 +423,16 @@ public partial class App : System.Windows.Application
         {
             Kind = ClipEntryKind.Image,
             Hash = ClipboardItem.ComputeHash("demo-image"),
-            Preview = "图片 320 × 200",
-            Detail = "320×200 · 渐变示例",
+            Preview = Loc.Format("History.PreviewImage", 320, 200),
+            Detail = Loc.Format("History.DetailImage", 320, 200, Loc.T("Demo.Gradient")),
             Png = MakeDemoImage()
         });
         _store.Add(new ClipPayload
         {
             Kind = ClipEntryKind.Files,
             Hash = ClipboardItem.ComputeHash("demo-files"),
-            Preview = "设计稿_v3.png 等 3 个文件",
-            Detail = "3 个文件",
+            Preview = Loc.Format("History.PreviewFiles", "设计稿_v3.png", 2),
+            Detail = Loc.Format("History.DetailFiles", 3),
             Files = new[] { @"D:\Design\设计稿_v3.png", @"D:\Design\图标.svg", @"D:\Design\说明.md" }
         });
         _store.Add(new ClipPayload
@@ -427,7 +440,7 @@ public partial class App : System.Windows.Application
             Kind = ClipEntryKind.Text,
             Hash = ClipboardItem.ComputeHash("demo-3"),
             Preview = "https://github.com/Charlie929-dot/charlie_vault",
-            Detail = "45 字符",
+            Detail = Loc.Format("History.DetailChars", 45),
             Text = "https://github.com/Charlie929-dot/charlie_vault"
         });
         _store.Add(new ClipPayload
@@ -435,7 +448,7 @@ public partial class App : System.Windows.Application
             Kind = ClipEntryKind.Text,
             Hash = ClipboardItem.ComputeHash("demo-4"),
             Preview = "轻按 Ctrl+V 就是原生粘贴；长按约 180 ms 唤出历史，↑ / ↓ 选择，再按 V 粘贴。",
-            Detail = "使用说明",
+            Detail = Loc.T("Demo.Usage"),
             Text = "轻按 Ctrl+V 就是原生粘贴；长按约 180 ms 唤出历史，↑ / ↓ 选择，再按 V 粘贴。\n面板松开 Ctrl 后仍会停留，可用鼠标双击或 1-9 直达。"
         });
         _store.Add(new ClipPayload
@@ -443,7 +456,7 @@ public partial class App : System.Windows.Application
             Kind = ClipEntryKind.Text,
             Hash = ClipboardItem.ComputeHash("demo-5"),
             Preview = "dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true",
-            Detail = "86 字符",
+            Detail = Loc.Format("History.DetailChars", 86),
             Text = "dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true"
         });
         _store.Add(new ClipPayload
@@ -451,7 +464,7 @@ public partial class App : System.Windows.Application
             Kind = ClipEntryKind.Text,
             Hash = ClipboardItem.ComputeHash("demo-6"),
             Preview = "周末记得把 DERP 证书续期改成 DNS-01，80 端口已经关掉了。",
-            Detail = "32 字符",
+            Detail = Loc.Format("History.DetailChars", 32),
             Text = "周末记得把 DERP 证书续期改成 DNS-01，80 端口已经关掉了。"
         });
     }

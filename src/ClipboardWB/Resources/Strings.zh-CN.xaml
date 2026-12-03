@@ -1,0 +1,115 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- history panel -->
+    <sys:String x:Key="History.Title">剪贴板历史</sys:String>
+    <sys:String x:Key="History.Subtitle">仅保存在此设备 · 鼠标移入时保持打开</sys:String>
+    <sys:String x:Key="History.Close">关闭</sys:String>
+    <sys:String x:Key="History.Drag">拖动可移动面板位置</sys:String>
+    <sys:String x:Key="History.Pin">置顶 / 取消置顶</sys:String>
+    <sys:String x:Key="History.LocalOnly">本机</sys:String>
+    <sys:String x:Key="History.LocalOnlyTip">剪贴板历史不会上传到服务器</sys:String>
+    <sys:String x:Key="History.EmptyTitle">还没有记录</sys:String>
+    <sys:String x:Key="History.EmptySubtitle">复制任意内容后，按 Ctrl + V 就会出现在这里</sys:String>
+    <sys:String x:Key="History.NoMatchTitle">没有匹配项</sys:String>
+    <sys:String x:Key="History.NoMatchSubtitle">换个关键词试试，或按 Esc 退出搜索</sys:String>
+    <sys:String x:Key="History.Count">{0} 条</sys:String>
+    <sys:String x:Key="History.CountFiltered">{0} / {1} 条</sys:String>
+    <sys:String x:Key="History.HintSelect">选择</sys:String>
+    <sys:String x:Key="History.HintPaste">粘贴</sys:String>
+    <sys:String x:Key="History.HintJump">直达</sys:String>
+    <sys:String x:Key="History.HintSearch">搜索</sys:String>
+    <sys:String x:Key="History.HintClose">关闭</sys:String>
+    <sys:String x:Key="History.KindText">文本</sys:String>
+    <sys:String x:Key="History.KindImage">图片</sys:String>
+    <sys:String x:Key="History.KindFiles">文件</sys:String>
+    <sys:String x:Key="History.PreviewImage">图片 {0} × {1}</sys:String>
+    <sys:String x:Key="History.DetailImage">{0}×{1} · {2} KB</sys:String>
+    <sys:String x:Key="History.DetailFiles">{0} 个文件</sys:String>
+    <sys:String x:Key="History.PreviewFiles">{0} 等 {1} 个文件</sys:String>
+    <sys:String x:Key="History.DetailChars">{0} 字符</sys:String>
+    <sys:String x:Key="History.DetailMultiline">{0} 字符 · 多行</sys:String>
+
+    <!-- search -->
+    <sys:String x:Key="Search.Idle">Ctrl + F 或点击搜索</sys:String>
+    <sys:String x:Key="Search.Placeholder">输入关键词过滤…</sys:String>
+    <sys:String x:Key="Search.Tip">点击搜索，或直接按 Ctrl + F</sys:String>
+    <sys:String x:Key="Search.Clear">清除搜索</sys:String>
+
+    <!-- settings -->
+    <sys:String x:Key="Settings.Title">设置</sys:String>
+    <sys:String x:Key="Settings.Subtitle">ClipboardWB · 让复制粘贴更顺手</sys:String>
+    <sys:String x:Key="Settings.MaxItems">历史容量</sys:String>
+    <sys:String x:Key="Settings.MaxItemsHint">超出后自动淘汰最旧的非置顶记录</sys:String>
+    <sys:String x:Key="Settings.MaxItemsValue">{0} 条</sys:String>
+    <sys:String x:Key="Settings.AutoStart">开机自动启动</sys:String>
+    <sys:String x:Key="Settings.AutoStartHint">写入当前用户的启动项</sys:String>
+    <sys:String x:Key="Settings.FollowCursor">面板跟随鼠标</sys:String>
+    <sys:String x:Key="Settings.FollowCursorHint">关闭后拖动面板标题栏即可固定位置</sys:String>
+    <sys:String x:Key="Settings.Keyboard">文本模拟键盘输入</sys:String>
+    <sys:String x:Key="Settings.KeyboardHint">文本模拟输入；换行发送回车，可能触发提交</sys:String>
+    <sys:String x:Key="Settings.Hotkeys">操作方式</sys:String>
+    <sys:String x:Key="Settings.Tap">轻按 Ctrl+V</sys:String>
+    <sys:String x:Key="Settings.TapHint">按当前设置粘贴，不弹面板</sys:String>
+    <sys:String x:Key="Settings.Hold">长按 Ctrl+V</sys:String>
+    <sys:String x:Key="Settings.HoldHint">约 180 ms 后唤出历史面板</sys:String>
+    <sys:String x:Key="Settings.Arrows">在历史中移动选择</sys:String>
+    <sys:String x:Key="Settings.PasteKey">粘贴选中项（1-9 可直接跳转）</sys:String>
+    <sys:String x:Key="Settings.EscHint">关闭面板，不影响原剪贴板</sys:String>
+    <sys:String x:Key="Settings.Clear">清空历史</sys:String>
+    <sys:String x:Key="Settings.Done">完成</sys:String>
+    <sys:String x:Key="Settings.Language">语言</sys:String>
+    <sys:String x:Key="Settings.LanguageHint">切换后立即生效</sys:String>
+    <sys:String x:Key="Settings.LanguageAuto">跟随系统</sys:String>
+    <sys:String x:Key="Settings.LanguageZh">简体中文</sys:String>
+    <sys:String x:Key="Settings.LanguageEn">English</sys:String>
+
+    <!-- status messages -->
+    <sys:String x:Key="Status.AutoStartOn">已加入开机启动</sys:String>
+    <sys:String x:Key="Status.AutoStartOff">已取消开机启动</sys:String>
+    <sys:String x:Key="Status.AutoStartDenied">没有权限修改启动项</sys:String>
+    <sys:String x:Key="Status.FollowCursor">面板将跟随鼠标</sys:String>
+    <sys:String x:Key="Status.FixedPosition">拖动面板标题栏可固定位置</sys:String>
+    <sys:String x:Key="Status.KeyboardOn">文本将模拟键盘输入</sys:String>
+    <sys:String x:Key="Status.KeyboardOff">已恢复普通粘贴</sys:String>
+    <sys:String x:Key="Status.Cleared">已清空 {0} 条记录</sys:String>
+    <sys:String x:Key="Status.AlreadyEmpty">历史本来就是空的</sys:String>
+
+    <!-- tray -->
+    <sys:String x:Key="Tray.Open">打开历史面板</sys:String>
+    <sys:String x:Key="Tray.Settings">设置…</sys:String>
+    <sys:String x:Key="Tray.Clear">清空历史</sys:String>
+    <sys:String x:Key="Tray.AutoStart">开机自动启动</sys:String>
+    <sys:String x:Key="Tray.Exit">退出 ClipboardWB</sys:String>
+    <sys:String x:Key="Tray.OpenShortcut">长按 Ctrl+V</sys:String>
+    <sys:String x:Key="Tray.CountLabel">CLIPBOARDWB   ·   {0} 条记录</sys:String>
+    <sys:String x:Key="Tray.Tip">ClipboardWB · {0} 条 · 单击打开历史</sys:String>
+    <sys:String x:Key="Tray.TipEmpty">ClipboardWB · 单击打开历史</sys:String>
+
+    <!-- notifications and errors -->
+    <sys:String x:Key="Notify.Cleared">历史已清空</sys:String>
+    <sys:String x:Key="Notify.AutoStartFailed">无法修改启动项</sys:String>
+    <sys:String x:Key="Error.ClipboardWrite">写入剪贴板失败：可能正被其他程序占用</sys:String>
+    <sys:String x:Key="Error.ClipboardRead">读取剪贴板失败，请重试</sys:String>
+    <sys:String x:Key="Error.PasteInject">模拟粘贴失败：目标窗口可能以管理员权限运行</sys:String>
+    <sys:String x:Key="Error.TypingBusy">键盘输入正在进行，请稍后再试</sys:String>
+    <sys:String x:Key="Error.NoTarget">无法确定输入窗口</sys:String>
+    <sys:String x:Key="Error.HookInstall">无法安装全局键盘钩子 (Win32 error {0})。请确认没有被安全软件拦截。</sys:String>
+
+    <sys:String x:Key="Error.InputCancelledTarget">输入已取消：目标窗口发生变化</sys:String>
+    <sys:String x:Key="Error.InputCancelledModifiers">输入已取消：请先松开 Ctrl 等修饰键</sys:String>
+    <sys:String x:Key="Error.InputInterrupted">输入已中断：窗口或修饰键状态发生变化，内容可能只输入了一部分</sys:String>
+    <sys:String x:Key="Error.TypingFailed">模拟键盘输入失败，内容可能只输入了一部分；目标窗口可能以管理员权限运行</sys:String>
+
+    <sys:String x:Key="Demo.Gradient">渐变示例</sys:String>
+    <sys:String x:Key="Demo.Usage">使用说明</sys:String>
+
+    <!-- relative time -->
+    <sys:String x:Key="Time.JustNow">刚刚</sys:String>
+    <sys:String x:Key="Time.Minutes">{0} 分钟前</sys:String>
+    <sys:String x:Key="Time.Hours">{0} 小时前</sys:String>
+    <sys:String x:Key="Time.Yesterday">昨天 {0}</sys:String>
+    <sys:String x:Key="Time.Date">{0:M}月{0:d}日 {0:HH:mm}</sys:String>
+
+</ResourceDictionary>

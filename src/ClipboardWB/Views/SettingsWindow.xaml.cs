@@ -32,10 +32,11 @@ internal partial class SettingsWindow : Window
         Loaded += (_, _) =>
         {
             MaxSlider.Value = _settings.MaxItems;
-            MaxValue.Text = _settings.MaxItems + " 条";
+            MaxValue.Text = Loc.Format("Settings.MaxItemsValue", _settings.MaxItems);
             AutoStartBox.IsChecked = _settings.AutoStart;
             FollowCursorBox.IsChecked = _settings.PopupFollowCursor;
             KeyboardInputBox.IsChecked = _settings.PasteAsKeyboardInput;
+            UpdateLanguageButtons();
             _ready = true;
 
             var grid = (Grid)Content;
@@ -79,7 +80,7 @@ internal partial class SettingsWindow : Window
     {
         if (!_ready) return;
         int value = (int)e.NewValue;
-        MaxValue.Text = value + " 条";
+        MaxValue.Text = Loc.Format("Settings.MaxItemsValue", value);
         _settings.MaxItems = value;
         _store.ApplyMaxItems(value);
         _settings.Save();
@@ -93,7 +94,7 @@ internal partial class SettingsWindow : Window
         _settings.AutoStart = ok ? enable : AppSettings.IsAutoStartEnabled();
         AutoStartBox.IsChecked = _settings.AutoStart;
         _settings.Save();
-        Status(ok ? (enable ? "已加入开机启动" : "已取消开机启动") : "没有权限修改启动项");
+        Status(Loc.T(ok ? (enable ? "Status.AutoStartOn" : "Status.AutoStartOff") : "Status.AutoStartDenied"));
     }
 
     private void FollowCursor_Click(object sender, RoutedEventArgs e)
@@ -106,7 +107,7 @@ internal partial class SettingsWindow : Window
             _settings.PopupY = null;
         }
         _settings.Save();
-        Status(_settings.PopupFollowCursor ? "面板将跟随鼠标" : "拖动面板标题栏可固定位置");
+        Status(Loc.T(_settings.PopupFollowCursor ? "Status.FollowCursor" : "Status.FixedPosition"));
     }
 
     private void KeyboardInput_Click(object sender, RoutedEventArgs e)
@@ -114,14 +115,45 @@ internal partial class SettingsWindow : Window
         if (!_ready) return;
         _settings.PasteAsKeyboardInput = KeyboardInputBox.IsChecked == true;
         _settings.Save();
-        Status(_settings.PasteAsKeyboardInput ? "文本将模拟键盘输入" : "已恢复普通粘贴");
+        Status(Loc.T(_settings.PasteAsKeyboardInput ? "Status.KeyboardOn" : "Status.KeyboardOff"));
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
         int count = _store.Items.Count;
         _store.Clear();
-        Status(count > 0 ? $"已清空 {count} 条记录" : "历史本来就是空的");
+        Status(count > 0 ? Loc.Format("Status.Cleared", count) : Loc.T("Status.AlreadyEmpty"));
+    }
+
+    private void Language_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string code }) return;
+        _settings.Language = code;
+        _settings.Save();
+
+        Loc.Apply(code);
+        UpdateLanguageButtons();
+        MaxValue.Text = Loc.Format("Settings.MaxItemsValue", _settings.MaxItems);
+        Status(Loc.T("Settings.LanguageHint"));
+
+        (System.Windows.Application.Current as ClipboardWB.App)?.RefreshLanguage();
+    }
+
+    private void UpdateLanguageButtons()
+    {
+        var active = (System.Windows.Media.Brush)FindResource("AccentGradient");
+        var idle = (System.Windows.Media.Brush)FindResource("SubtleFill");
+        foreach (var (button, code) in new[]
+                 {
+                     (LangAutoButton, Loc.Auto),
+                     (LangZhButton, Loc.Chinese),
+                     (LangEnButton, Loc.English)
+                 })
+        {
+            bool on = string.Equals(_settings.Language, code, StringComparison.OrdinalIgnoreCase);
+            button.Background = on ? active : idle;
+            button.Foreground = on ? System.Windows.Media.Brushes.White : (System.Windows.Media.Brush)FindResource("TextSecondary");
+        }
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

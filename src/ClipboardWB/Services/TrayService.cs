@@ -21,6 +21,10 @@ internal sealed class TrayService : IDisposable
     private readonly WinForms.NotifyIcon _icon;
     private readonly WinForms.ContextMenuStrip _menu;
     private readonly WinForms.ToolStripLabel _countItem;
+    private readonly WinForms.ToolStripMenuItem _openItem;
+    private readonly WinForms.ToolStripMenuItem _settingsItem;
+    private readonly WinForms.ToolStripMenuItem _clearItem;
+    private readonly WinForms.ToolStripMenuItem _exitItem;
     private readonly WinForms.ToolStripMenuItem _autoStartItem;
     private readonly Drawing.Image _toggleOff;
     private readonly Drawing.Image _toggleOn;
@@ -64,17 +68,19 @@ internal sealed class TrayService : IDisposable
         _menu.Items.Add(_countItem);
         _menu.Items.Add(Separator());
 
-        var openItem = Item("打开历史面板", MakeIcon(TrayIcon.Open), (_, _) => OpenRequested?.Invoke());
-        openItem.ShortcutKeyDisplayString = "长按 Ctrl+V";
-        openItem.ShowShortcutKeys = true;
-        _menu.Items.Add(openItem);
-        _menu.Items.Add(Item("设置…", MakeIcon(TrayIcon.Settings), (_, _) => SettingsRequested?.Invoke()));
-        _menu.Items.Add(Item("清空历史", MakeIcon(TrayIcon.Clear), (_, _) => ClearRequested?.Invoke(), "danger"));
+        _openItem = Item(Loc.T("Tray.Open"), MakeIcon(TrayIcon.Open), (_, _) => OpenRequested?.Invoke());
+        _openItem.ShortcutKeyDisplayString = Loc.T("Tray.OpenShortcut");
+        _openItem.ShowShortcutKeys = true;
+        _menu.Items.Add(_openItem);
+        _settingsItem = Item(Loc.T("Tray.Settings"), MakeIcon(TrayIcon.Settings), (_, _) => SettingsRequested?.Invoke());
+        _menu.Items.Add(_settingsItem);
+        _clearItem = Item(Loc.T("Tray.Clear"), MakeIcon(TrayIcon.Clear), (_, _) => ClearRequested?.Invoke(), "danger");
+        _menu.Items.Add(_clearItem);
         _menu.Items.Add(Separator());
 
         _toggleOff = MakeIcon(TrayIcon.ToggleOff);
         _toggleOn = MakeIcon(TrayIcon.ToggleOn);
-        _autoStartItem = Item("开机自动启动", _toggleOff);
+        _autoStartItem = Item(Loc.T("Tray.AutoStart"), _toggleOff);
         _autoStartItem.Click += (_, _) =>
         {
             _autoStartItem.Checked = !_autoStartItem.Checked;
@@ -83,7 +89,8 @@ internal sealed class TrayService : IDisposable
         _autoStartItem.CheckOnClick = false;
         _menu.Items.Add(_autoStartItem);
         _menu.Items.Add(Separator());
-        _menu.Items.Add(Item("退出 ClipboardWB", MakeIcon(TrayIcon.Exit), (_, _) => ExitRequested?.Invoke()));
+        _exitItem = Item(Loc.T("Tray.Exit"), MakeIcon(TrayIcon.Exit), (_, _) => ExitRequested?.Invoke());
+        _menu.Items.Add(_exitItem);
 
         string iconPath = Path.Combine(AppContext.BaseDirectory, "app.ico");
         _icon = new WinForms.NotifyIcon
@@ -91,7 +98,7 @@ internal sealed class TrayService : IDisposable
             Icon = File.Exists(iconPath)
                 ? new Drawing.Icon(iconPath)
                 : Drawing.SystemIcons.Application,
-            Text = "ClipboardWB · 轻按 Ctrl+V 粘贴 · 长按唤出历史",
+            Text = Loc.T("Tray.TipEmpty"),
             ContextMenuStrip = _menu,
             Visible = true
         };
@@ -209,8 +216,22 @@ internal sealed class TrayService : IDisposable
 
     public void SetCount(int count)
     {
-        _countItem.Text = $"CLIPBOARDWB   ·   {count} 条记录";
-        _icon.Text = $"ClipboardWB · {count} 条 · 单击打开历史";
+        _countItem.Text = Loc.Format("Tray.CountLabel", count);
+        _icon.Text = count > 0
+            ? Loc.Format("Tray.Tip", count)
+            : Loc.T("Tray.TipEmpty");
+    }
+
+    /// <summary>Re-apply menu and tooltip text after a live language switch.</summary>
+    public void RefreshLanguage(int count)
+    {
+        _openItem.Text = Loc.T("Tray.Open");
+        _openItem.ShortcutKeyDisplayString = Loc.T("Tray.OpenShortcut");
+        _settingsItem.Text = Loc.T("Tray.Settings");
+        _clearItem.Text = Loc.T("Tray.Clear");
+        _autoStartItem.Text = Loc.T("Tray.AutoStart");
+        _exitItem.Text = Loc.T("Tray.Exit");
+        SetCount(count);
     }
 
     public void Notify(string title, string message, bool warning = false)

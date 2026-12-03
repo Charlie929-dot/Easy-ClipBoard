@@ -30,7 +30,7 @@ internal sealed class PasteService
 
         if (!WriteClipboard(item))
         {
-            Failed?.Invoke("写入剪贴板失败：可能正被其他程序占用");
+            Failed?.Invoke(Loc.T("Error.ClipboardWrite"));
             return;
         }
 
@@ -49,7 +49,7 @@ internal sealed class PasteService
         uint sent = NativeMethods.SendInput((uint)inputs.Length, inputs,
                                             Marshal.SizeOf<NativeMethods.INPUT>());
         if (sent != inputs.Length)
-            Failed?.Invoke("模拟粘贴失败：目标窗口可能以管理员权限运行");
+            Failed?.Invoke(Loc.T("Error.PasteInject"));
     }
 
     private bool _typing;
@@ -59,12 +59,12 @@ internal sealed class PasteService
     {
         if (_typing)
         {
-            Failed?.Invoke("键盘输入正在进行，请稍后再试");
+            Failed?.Invoke(Loc.T("Error.TypingBusy"));
             return false;
         }
         if (target == IntPtr.Zero)
         {
-            Failed?.Invoke("无法确定输入窗口");
+            Failed?.Invoke(Loc.T("Error.NoTarget"));
             return false;
         }
         _typing = true;
@@ -79,12 +79,12 @@ internal sealed class PasteService
             {
                 if (NativeMethods.GetForegroundWindow() != target)
                 {
-                    Failed?.Invoke("输入已取消：目标窗口发生变化");
+                    Failed?.Invoke(Loc.T("Error.InputCancelledTarget"));
                     return false;
                 }
                 if (Environment.TickCount64 >= deadline)
                 {
-                    Failed?.Invoke("输入已取消：请先松开 Ctrl 等修饰键");
+                    Failed?.Invoke(Loc.T("Error.InputCancelledModifiers"));
                     return false;
                 }
                 await Task.Delay(20);
@@ -97,7 +97,7 @@ internal sealed class PasteService
             {
                 if (NativeMethods.GetForegroundWindow() != target || ModifiersDown())
                 {
-                    Failed?.Invoke("输入已中断：窗口或修饰键状态发生变化，内容可能只输入了一部分");
+                    Failed?.Invoke(Loc.T("Error.InputInterrupted"));
                     return false;
                 }
                 int count = Math.Min(64, text.Length - offset);
@@ -128,7 +128,7 @@ internal sealed class PasteService
                         var release = new[] { NativeMethods.MarkedKey(NativeMethods.VK_SHIFT, true) };
                         NativeMethods.SendInput(1, release, Marshal.SizeOf<NativeMethods.INPUT>());
                     }
-                    Failed?.Invoke("模拟键盘输入失败，内容可能只输入了一部分；目标窗口可能以管理员权限运行");
+                    Failed?.Invoke(Loc.T("Error.TypingFailed"));
                     return false;
                 }
                 offset += count;

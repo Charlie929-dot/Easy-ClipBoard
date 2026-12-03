@@ -1,0 +1,115 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- history panel -->
+    <sys:String x:Key="History.Title">Clipboard History</sys:String>
+    <sys:String x:Key="History.Subtitle">Stored on this device only · stays open while you point at it</sys:String>
+    <sys:String x:Key="History.Close">Close</sys:String>
+    <sys:String x:Key="History.Drag">Drag to move the panel</sys:String>
+    <sys:String x:Key="History.Pin">Pin / unpin</sys:String>
+    <sys:String x:Key="History.LocalOnly">Local</sys:String>
+    <sys:String x:Key="History.LocalOnlyTip">Clipboard history never leaves this device</sys:String>
+    <sys:String x:Key="History.EmptyTitle">Nothing here yet</sys:String>
+    <sys:String x:Key="History.EmptySubtitle">Copy something, then press Ctrl + V to see it here</sys:String>
+    <sys:String x:Key="History.NoMatchTitle">No matches</sys:String>
+    <sys:String x:Key="History.NoMatchSubtitle">Try another keyword, or press Esc to leave search</sys:String>
+    <sys:String x:Key="History.Count">{0} items</sys:String>
+    <sys:String x:Key="History.CountFiltered">{0} / {1} items</sys:String>
+    <sys:String x:Key="History.HintSelect">Select</sys:String>
+    <sys:String x:Key="History.HintPaste">Paste</sys:String>
+    <sys:String x:Key="History.HintJump">Jump</sys:String>
+    <sys:String x:Key="History.HintSearch">Search</sys:String>
+    <sys:String x:Key="History.HintClose">Close</sys:String>
+    <sys:String x:Key="History.KindText">Text</sys:String>
+    <sys:String x:Key="History.KindImage">Image</sys:String>
+    <sys:String x:Key="History.KindFiles">Files</sys:String>
+    <sys:String x:Key="History.PreviewImage">Image {0} × {1}</sys:String>
+    <sys:String x:Key="History.DetailImage">{0}×{1} · {2} KB</sys:String>
+    <sys:String x:Key="History.DetailFiles">{0} files</sys:String>
+    <sys:String x:Key="History.PreviewFiles">{0} and {1} more</sys:String>
+    <sys:String x:Key="History.DetailChars">{0} chars</sys:String>
+    <sys:String x:Key="History.DetailMultiline">{0} chars · multiline</sys:String>
+
+    <!-- search -->
+    <sys:String x:Key="Search.Idle">Ctrl+F or click to search</sys:String>
+    <sys:String x:Key="Search.Placeholder">Type to filter…</sys:String>
+    <sys:String x:Key="Search.Tip">Click to search, or press Ctrl+F</sys:String>
+    <sys:String x:Key="Search.Clear">Clear search</sys:String>
+
+    <!-- settings -->
+    <sys:String x:Key="Settings.Title">Settings</sys:String>
+    <sys:String x:Key="Settings.Subtitle">ClipboardWB · copy and paste, made easier</sys:String>
+    <sys:String x:Key="Settings.MaxItems">History size</sys:String>
+    <sys:String x:Key="Settings.MaxItemsHint">Oldest unpinned entries are dropped when full</sys:String>
+    <sys:String x:Key="Settings.MaxItemsValue">{0} items</sys:String>
+    <sys:String x:Key="Settings.AutoStart">Start with Windows</sys:String>
+    <sys:String x:Key="Settings.AutoStartHint">Adds an entry to your user startup items</sys:String>
+    <sys:String x:Key="Settings.FollowCursor">Panel follows the cursor</sys:String>
+    <sys:String x:Key="Settings.FollowCursorHint">Turn off, then drag the title bar to pin it</sys:String>
+    <sys:String x:Key="Settings.Keyboard">Type text instead of pasting</sys:String>
+    <sys:String x:Key="Settings.KeyboardHint">Sends keystrokes; line breaks become Enter and may submit forms</sys:String>
+    <sys:String x:Key="Settings.Hotkeys">Shortcuts</sys:String>
+    <sys:String x:Key="Settings.Tap">Tap Ctrl+V</sys:String>
+    <sys:String x:Key="Settings.TapHint">Pastes using the current mode, no panel</sys:String>
+    <sys:String x:Key="Settings.Hold">Hold Ctrl+V</sys:String>
+    <sys:String x:Key="Settings.HoldHint">Opens history after about 180 ms</sys:String>
+    <sys:String x:Key="Settings.Arrows">Move the selection</sys:String>
+    <sys:String x:Key="Settings.PasteKey">Paste the selection (1-9 jumps directly)</sys:String>
+    <sys:String x:Key="Settings.EscHint">Close the panel without touching the clipboard</sys:String>
+    <sys:String x:Key="Settings.Clear">Clear history</sys:String>
+    <sys:String x:Key="Settings.Done">Done</sys:String>
+    <sys:String x:Key="Settings.Language">Language</sys:String>
+    <sys:String x:Key="Settings.LanguageHint">Applies immediately</sys:String>
+    <sys:String x:Key="Settings.LanguageAuto">System default</sys:String>
+    <sys:String x:Key="Settings.LanguageZh">简体中文</sys:String>
+    <sys:String x:Key="Settings.LanguageEn">English</sys:String>
+
+    <!-- status messages -->
+    <sys:String x:Key="Status.AutoStartOn">Added to startup</sys:String>
+    <sys:String x:Key="Status.AutoStartOff">Removed from startup</sys:String>
+    <sys:String x:Key="Status.AutoStartDenied">Could not change the startup item</sys:String>
+    <sys:String x:Key="Status.FollowCursor">The panel will follow the cursor</sys:String>
+    <sys:String x:Key="Status.FixedPosition">Drag the title bar to pin the panel</sys:String>
+    <sys:String x:Key="Status.KeyboardOn">Text will be typed as keystrokes</sys:String>
+    <sys:String x:Key="Status.KeyboardOff">Back to normal paste</sys:String>
+    <sys:String x:Key="Status.Cleared">Cleared {0} items</sys:String>
+    <sys:String x:Key="Status.AlreadyEmpty">History is already empty</sys:String>
+
+    <!-- tray -->
+    <sys:String x:Key="Tray.Open">Open history</sys:String>
+    <sys:String x:Key="Tray.Settings">Settings…</sys:String>
+    <sys:String x:Key="Tray.Clear">Clear history</sys:String>
+    <sys:String x:Key="Tray.AutoStart">Start with Windows</sys:String>
+    <sys:String x:Key="Tray.Exit">Exit ClipboardWB</sys:String>
+    <sys:String x:Key="Tray.OpenShortcut">Hold Ctrl+V</sys:String>
+    <sys:String x:Key="Tray.CountLabel">CLIPBOARDWB   ·   {0} items</sys:String>
+    <sys:String x:Key="Tray.Tip">ClipboardWB · {0} items · click to open</sys:String>
+    <sys:String x:Key="Tray.TipEmpty">ClipboardWB · click to open history</sys:String>
+
+    <!-- notifications and errors -->
+    <sys:String x:Key="Notify.Cleared">History cleared</sys:String>
+    <sys:String x:Key="Notify.AutoStartFailed">Could not change the startup item</sys:String>
+    <sys:String x:Key="Error.ClipboardWrite">Could not write to the clipboard; another app may be holding it</sys:String>
+    <sys:String x:Key="Error.ClipboardRead">Could not read the clipboard, try again</sys:String>
+    <sys:String x:Key="Error.PasteInject">Could not send the paste; the target may be running as administrator</sys:String>
+    <sys:String x:Key="Error.TypingBusy">Keyboard input is already running, try again shortly</sys:String>
+    <sys:String x:Key="Error.NoTarget">Could not determine the target window</sys:String>
+    <sys:String x:Key="Error.HookInstall">Could not install the global keyboard hook (Win32 error {0}). Check security software.</sys:String>
+
+    <sys:String x:Key="Error.InputCancelledTarget">Input cancelled: the target window changed</sys:String>
+    <sys:String x:Key="Error.InputCancelledModifiers">Input cancelled: release Ctrl and other modifiers first</sys:String>
+    <sys:String x:Key="Error.InputInterrupted">Input interrupted: the window or modifier state changed; text may be incomplete</sys:String>
+    <sys:String x:Key="Error.TypingFailed">Typing failed; text may be incomplete. The target may be running as administrator</sys:String>
+
+    <sys:String x:Key="Demo.Gradient">gradient sample</sys:String>
+    <sys:String x:Key="Demo.Usage">usage notes</sys:String>
+
+    <!-- relative time -->
+    <sys:String x:Key="Time.JustNow">Just now</sys:String>
+    <sys:String x:Key="Time.Minutes">{0} min ago</sys:String>
+    <sys:String x:Key="Time.Hours">{0} h ago</sys:String>
+    <sys:String x:Key="Time.Yesterday">Yesterday {0}</sys:String>
+    <sys:String x:Key="Time.Date">{0:MMM d, HH:mm}</sys:String>
+
+</ResourceDictionary>

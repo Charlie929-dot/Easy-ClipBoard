@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Windows.Media.Imaging;
+using ClipboardWB.Services;
 
 namespace ClipboardWB.Models;
 
@@ -62,9 +63,9 @@ public sealed class ClipboardItem : INotifyPropertyChanged
     [JsonIgnore]
     public string KindLabel => Kind switch
     {
-        ClipEntryKind.Image => "图片",
-        ClipEntryKind.Files => "文件",
-        _ => "文本"
+        ClipEntryKind.Image => Loc.T("History.KindImage"),
+        ClipEntryKind.Files => Loc.T("History.KindFiles"),
+        _ => Loc.T("History.KindText")
     };
 
     [JsonIgnore]
@@ -73,12 +74,12 @@ public sealed class ClipboardItem : INotifyPropertyChanged
         get
         {
             var span = DateTime.Now - CreatedAt;
-            if (span.TotalSeconds < 60) return "刚刚";
-            if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} 分钟前";
+            if (span.TotalSeconds < 60) return Loc.T("Time.JustNow");
+            if (span.TotalMinutes < 60) return Loc.Format("Time.Minutes", (int)span.TotalMinutes);
             if (span.TotalHours < 24 && CreatedAt.Date == DateTime.Now.Date)
-                return $"{(int)span.TotalHours} 小时前";
-            if (span.TotalHours < 48) return "昨天 " + CreatedAt.ToString("HH:mm");
-            return CreatedAt.ToString("M月d日 HH:mm");
+                return Loc.Format("Time.Hours", (int)span.TotalHours);
+            if (span.TotalHours < 48) return Loc.Format("Time.Yesterday", CreatedAt.ToString("HH:mm"));
+            return Loc.Format("Time.Date", CreatedAt);
         }
     }
 

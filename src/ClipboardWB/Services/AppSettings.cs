@@ -15,6 +15,9 @@ internal sealed class AppSettings
     public bool AutoStart { get; set; }
     public bool PasteAsKeyboardInput { get; set; }
 
+    /// <summary>"auto", "zh-CN" or "en-US".</summary>
+    public string Language { get; set; } = Loc.Auto;
+
     /// <summary>True: popup follows the cursor. False: use the dragged, saved position.</summary>
     public bool PopupFollowCursor { get; set; } = true;
 
