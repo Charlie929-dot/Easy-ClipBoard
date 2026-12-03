@@ -21,11 +21,11 @@ run.bat          :: 启动；之后常驻托盘，左键单击打开面板，右
 
 自包含版 **不需要系统安装 .NET**，但请保留 `dist\` 整个文件夹（WPF 的原生 DLL 和 `app.ico` 必须和 exe 放在一起）。
 
-开发时也可以直接用 SDK 编译运行：
+开发时也可以直接用 SDK 编译运行（以下命令在仓库根目录执行，`.tools` 位于仓库的上级目录）：
 
 ```bat
-set DOTNET_ROOT=D:\Clipboard\.tools\dotnet
-..\..\.tools\dotnet\dotnet.exe build src\ClipboardWB\ClipboardWB.csproj
+set DOTNET_ROOT=..\.tools\dotnet
+..\.tools\dotnet\dotnet.exe build src\ClipboardWB\ClipboardWB.csproj
 src\ClipboardWB\bin\Debug\net10.0-windows\ClipboardWB.exe
 ```
 
@@ -38,8 +38,8 @@ src\ClipboardWB\bin\Debug\net10.0-windows\ClipboardWB.exe
 | **轻按 `Ctrl+V`** | 默认原生粘贴；可在设置中启用文本模拟键盘输入，**不弹面板** |
 | **长按 `Ctrl+V`** | 按住约 180 ms 唤出历史面板，默认选中最新一条 |
 | `↑` / `↓` | 在历史中循环移动选择（自动滚动到可见区域） |
-| `V` / `Enter` | 粘贴选中项（面板打开时，`Ctrl` 按住或松开都可以） |
-| `1` – `9` | 直达第 N 条并粘贴 |
+| `V` / `Enter` | 粘贴选中项（面板打开时，`Ctrl` 按住或松开都可以；搜索框聚焦时 `V` 用于输入，粘贴请按 `Enter`） |
+| `1` – `9` | 直达第 N 条并粘贴（搜索框聚焦时数字用于输入关键词） |
 | `Ctrl` + `F` / 点击搜索框 | 进入搜索并可直接打字（`Esc` 退出并把焦点还给原窗口），输入关键词即时过滤（英文、数字、空格，大小写不敏感） |
 | `Esc` | 关闭面板；搜索状态下第一次 `Esc` 只退出搜索，不关闭面板，也不改动剪贴板 |
 | 鼠标单击 / 双击 | 选中 / 粘贴 |
@@ -53,7 +53,7 @@ src\ClipboardWB\bin\Debug\net10.0-windows\ClipboardWB.exe
 - 判定阈值是 `KeyboardHook.HoldMilliseconds`（默认 180 ms）；短按不会弹面板，长按也不会误粘贴。
 - 设置 → 「面板跟随鼠标」：关闭后拖动标题栏即可固定位置；重新开启会恢复跟随鼠标并清掉记住的坐标。
 - 面板在松开 `Ctrl` 后仍会停留，方便用鼠标选；键盘或鼠标操作会重新计时，鼠标位于面板内或拖动面板时不会自动隐藏，鼠标离开后重新开始 12 秒倒计时。
-- 搜索只过滤显示，不会删除历史。点击搜索框或按 `Ctrl+F` 进入：搜索瞬间面板会临时接管键盘（边框高亮、显示光标），点击后直接打字即可；按 `Esc` 退出搜索并把焦点还给原来的窗口，`Enter` 粘贴选中项，`↑`/`↓` 在结果中导航。筛选后按 `1`–`9` 直接粘贴当前结果中的第 N 条，行号也会按可见位置重新编号。搜索框禁用了输入法以保证控制键可靠，因此中文关键词暂不支持，可用英文或数字片段定位。
+- 搜索只过滤显示，不会删除历史。点击搜索框或按 `Ctrl+F` 进入：搜索瞬间面板会临时接管键盘（边框高亮、显示光标），点击后直接打字即可；按 `Esc` 退出搜索并把焦点还给原来的窗口，`Enter` 粘贴选中项，`↑`/`↓` 在结果中导航（搜索框聚焦时 `V` 和数字都用于输入，粘贴请按 `Enter` 或双击）。结果行号按可见位置显示为 1..N，退出搜索后恢复原有序号，`1`–`9` 也恢复为直达快捷键。搜索框禁用了输入法以保证控制键可靠，因此中文关键词暂不支持，可用英文或数字片段定位。
 - 点击面板外部、按 `Esc`、或完成粘贴都会关闭面板；搜索状态下第一次 `Esc` 只退出搜索，再按才关闭。
 - 支持 **文本 / 图片 / 文件列表**，相同内容自动去重并移到最前，历史持久化到磁盘。
 - 托盘图标左键单击打开历史面板，右键菜单提供打开面板、设置、清空历史、开机自启和退出；历史容量在设置窗口中调整（10–120 条）。
@@ -62,7 +62,7 @@ src\ClipboardWB\bin\Debug\net10.0-windows\ClipboardWB.exe
 
 | 模块 | 文件 | 说明 |
 | --- | --- | --- |
-| 全局热键 | `Services/KeyboardHook.cs` | `WH_KEYBOARD_LL` 低层钩子；扣住 `Ctrl+V` 的 `V` keydown，短按在松键时补发一次带 magic 标记的原生 `Ctrl+V`，长按 180 ms 用 `DispatcherTimer` 唤出面板（排队到下一轮消息循环，不阻塞钩子）；`Win+V`、`Ctrl+Shift+V`、普通字母 `v` 全部放行 |
+| 全局热键 | `Services/KeyboardHook.cs` | `WH_KEYBOARD_LL` 低层钩子；扣住 `Ctrl+V` 的 `V` keydown，短按在松键时补发一次带 magic 标记的原生 `Ctrl+V`，长按 180 ms 用 `DispatcherTimer` 唤出面板（排队到下一轮消息循环，不阻塞钩子）；`Win+V`、`Ctrl+Shift+V` 以及面板未打开时的普通字母 `v` 全部放行 |
 | 剪贴板监听 | `Services/ClipboardMonitor.cs` | 轮询 `GetClipboardSequenceNumber`，避开剪贴板查看器链；文本 / 图片 / 文件分别读取并做 SHA-256 去重 |
 | 粘贴 | `Services/PasteService.cs` + `App.xaml.cs` | 默认回写剪贴板并模拟 `Ctrl+V`；可选文本根据目标键盘布局发送 Shift 组合键或 Unicode 事件、换行发送 Enter，输入前等待修饰键松开并检查前台窗口；图片和文件仍普通粘贴 |
 | 历史存储 | `Services/HistoryStore.cs` | `ObservableCollection` + 防抖 JSON 持久化；图片单独存 PNG 且按需加载（重载时不把原始 PNG 读进内存）；新增 / 去重 / 粘贴 / 切换置顶 / 加载都维护「pinned 前缀」不变式，置顶项不参与容量淘汰 |
@@ -155,3 +155,4 @@ ClipboardWB 将剪贴板历史保存在本机，应用本身不上传历史内�
 - `v1.4.0` 面板搜索、图片按需加载、开机自启路径校验；详细变更见 [CHANGELOG.md](CHANGELOG.md)
 - `v1.4.1` 修复搜索框无法用鼠标点击进入输入状态
 - `v1.5.0` 搜索改为真实键盘焦点（点击即输入、中文外可搜）、托盘左键单击打开面板；详细变更见 [CHANGELOG.md](CHANGELOG.md)
+- `v1.5.1` 修复搜索状态下点击星标后 `Enter` 无法粘贴，修正文档中的数字直达说明

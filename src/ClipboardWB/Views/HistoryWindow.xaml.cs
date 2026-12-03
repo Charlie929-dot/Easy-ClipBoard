@@ -587,6 +587,9 @@ internal partial class HistoryWindow : Window
     private void PinButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ClipboardItem item }) PinToggled?.Invoke(item);
+        // A focused pin button would swallow Enter, which in search mode means
+        // "paste the selected row" — hand the keyboard straight back.
+        if (IsSearchActive) SearchBox.Focus();
         e.Handled = true;
     }
 
