@@ -25,3 +25,9 @@ __pycache__/
 # OS noise
 Thumbs.db
 Desktop.ini
+
+# msix build artifacts
+msix/payload/
+*.msix
+*.cer
+*.pfx

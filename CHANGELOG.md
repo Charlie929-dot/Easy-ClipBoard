@@ -1,5 +1,12 @@
 # 变更记录
 
+## 1.6.1 (2026-12-03)
+
+- 增加 MSIX 打包：`msix/build-msix.ps1` 生成可分发的 x64 MSIX，并接入 `uap5:StartupTask`；MSIX 版的开机自启改用 `StartupTask` API，不再写注册表。
+- MSIX 版数据由应用包容器管理，卸载或重置应用时由 Windows 删除；EXE/便携版行为不变。
+- 目标框架升级到 `net10.0-windows10.0.19041.0` 以使用 WinRT 投影。
+- 新增商店图标资源（StoreLogo、Square44/150/310、Wide310x150）。
+
 ## 1.6.0 (2026-12-03)
 
 - 新增中英双语界面：默认跟随 Windows 显示语言，可在设置中固定为简体中文或 English，切换立即生效（历史面板、设置窗口、托盘菜单与通知）。

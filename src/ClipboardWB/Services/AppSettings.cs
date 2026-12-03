@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
+using Windows.ApplicationModel;
 
 namespace ClipboardWB.Services;
 
@@ -71,6 +72,9 @@ internal sealed class AppSettings
     /// </summary>
     public static bool IsAutoStartEnabled()
     {
+        // The Store build runs with package identity; its registry writes are
+        // virtualized, so auto-start must go through the StartupTask API instead.
+        if (HasPackageIdentity) return GetStartupTaskEnabled();
         try
         {
             string? current = Environment.ProcessPath;
@@ -83,10 +87,55 @@ internal sealed class AppSettings
         catch { return false; }
     }
 
+    private static bool HasPackageIdentity
+    {
+        get
+        {
+            try { return Package.Current is not null; }
+            catch { return false; }
+        }
+    }
+
+    private const string StartupTaskId = "ClipboardWBStartup";
+
+    private static bool GetStartupTaskEnabled()
+    {
+        try
+        {
+            var state = Task.Run(async () =>
+            {
+                var task = await StartupTask.GetAsync(StartupTaskId);
+                return task.State;
+            }).GetAwaiter().GetResult();
+            return state is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+        }
+        catch { return false; }
+    }
+
+    private static bool SetStartupTask(bool enabled)
+    {
+        try
+        {
+            return Task.Run(async () =>
+            {
+                var task = await StartupTask.GetAsync(StartupTaskId);
+                if (!enabled)
+                {
+                    task.Disable();
+                    return true;
+                }
+                var state = await task.RequestEnableAsync();
+                return state is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+            }).GetAwaiter().GetResult();
+        }
+        catch { return false; }
+    }
+
     private static string NormalizePath(string value) => value.Trim().Trim('"').TrimEnd();
 
     public static bool SetAutoStart(bool enabled)
     {
+        if (HasPackageIdentity) return SetStartupTask(enabled);
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, true)

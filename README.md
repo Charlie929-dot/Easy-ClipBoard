@@ -12,6 +12,8 @@
 
 安装包未经数字签名，Windows 可能显示 SmartScreen 提示。源码构建安装包需要 .NET 10 SDK 和 Inno Setup 6 或 7：运行 `build-installer.bat`，结果位于 `release\`。
 
+Microsoft Store 使用 MSIX 包：先运行 `build-installer.bat` 生成 `dist-installer\`，再运行 `msix\build-msix.ps1 -Version 1.6.1.0`，结果位于 `release\ClipboardWB_1.6.1.0_x64.msix`。脚本工作目录中的 `Package.appxmanifest` 使用占位 Identity/Publisher，提交前需替换为 Partner Center 保留的值。
+
 ## 快速开始
 
 ```bat
@@ -26,7 +28,7 @@ run.bat          :: 启动；之后常驻托盘，左键单击打开面板，右
 ```bat
 set DOTNET_ROOT=..\.tools\dotnet
 ..\.tools\dotnet\dotnet.exe build src\ClipboardWB\ClipboardWB.csproj
-src\ClipboardWB\bin\Debug\net10.0-windows\ClipboardWB.exe
+src\ClipboardWB\bin\Debug\net10.0-windows10.0.19041.0\ClipboardWB.exe
 ```
 
 `build.bat fx` 会额外产出一个不打包运行时的轻量版到 `dist-fx\`，用 `run.bat fx` 启动（依赖本机 `.tools` 里的 .NET 10 运行时）。
@@ -157,3 +159,4 @@ ClipboardWB 将剪贴板历史保存在本机，应用本身不上传历史内�
 - `v1.5.0` 搜索改为真实键盘焦点（点击即输入、中文外可搜）、托盘左键单击打开面板；详细变更见 [CHANGELOG.md](CHANGELOG.md)
 - `v1.5.1` 修复搜索状态下点击星标后 `Enter` 无法粘贴，修正文档中的数字直达说明
 - `v1.6.0` 中英双语界面（跟随系统或手动切换）、`--lang` 预览参数；详细变更见 [CHANGELOG.md](CHANGELOG.md)
+- `v1.6.1` 增加 MSIX 打包与 StartupTask 自启（Microsoft Store 版），数据目录随包容器重定向；详细变更见 [CHANGELOG.md](CHANGELOG.md)
