@@ -1,4 +1,4 @@
-# ClipboardWB
+# Easy-ClipBoard
 
 一个常驻托盘的 Windows 剪贴板历史工具。**轻按 `Ctrl+V` 就是原生粘贴**，和平时完全一样、不弹面板；**按住 `Ctrl+V` 约 180 ms** 才唤出历史面板，`↑` / `↓` 选择，**再按一次 `V` 把选中内容粘贴到当前窗口**。面板平时是无焦点置顶窗口，不会抢走光标，也不会打断你正在输入的应用；只有点击搜索框时会临时接管键盘，退出搜索立即归还。
 
@@ -8,11 +8,11 @@
 
 ## 安装
 
-从 GitHub Releases 下载最新的 `ClipboardWB-Setup-*-win-x64.exe`，退出正在运行的旧版后运行安装程序。安装包适用于 64 位 Windows，包含 .NET 运行时，无需单独安装 .NET；默认安装到当前用户的 `%LOCALAPPDATA%\Programs\ClipboardWB`。安装后可从开始菜单启动，也可在 Windows 的应用设置中卸载。卸载不会删除剪贴板历史和设置。
+从 GitHub Releases 下载最新的 `Easy-ClipBoard-Setup-*-win-x64.exe`，退出正在运行的旧版后运行安装程序。安装包适用于 64 位 Windows，包含 .NET 运行时，无需单独安装 .NET；默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Easy-ClipBoard`。安装后可从开始菜单启动，也可在 Windows 的应用设置中卸载。卸载不会删除剪贴板历史和设置。
 
 安装包未经数字签名，Windows 可能显示 SmartScreen 提示。源码构建安装包需要 .NET 10 SDK 和 Inno Setup 6 或 7：运行 `build-installer.bat`，结果位于 `release\`。
 
-Microsoft Store 使用 MSIX 包：先运行 `build-installer.bat` 生成 `dist-installer\`，再运行 `msix\build-msix.ps1 -Version 1.6.1.0`，结果位于 `release\ClipboardWB_1.6.1.0_x64.msix`。脚本工作目录中的 `Package.appxmanifest` 使用占位 Identity/Publisher，提交前需替换为 Partner Center 保留的值；完整步骤见 [`msix/README.md`](msix/README.md)。
+Microsoft Store 使用 MSIX 包：先运行 `build-installer.bat` 生成 `dist-installer\`，再运行 `msix\build-msix.ps1 -Version 1.6.1.0`，结果位于 `release\Easy-ClipBoard_1.6.1.0_x64.msix`。脚本工作目录中的 `Package.appxmanifest` 使用占位 Identity/Publisher，提交前需替换为 Partner Center 保留的值；完整步骤见 [`msix/README.md`](msix/README.md)。
 
 ## 快速开始
 
@@ -27,8 +27,8 @@ run.bat          :: 启动；之后常驻托盘，左键单击打开面板，右
 
 ```bat
 set DOTNET_ROOT=..\.tools\dotnet
-..\.tools\dotnet\dotnet.exe build src\ClipboardWB\ClipboardWB.csproj
-src\ClipboardWB\bin\Debug\net10.0-windows10.0.19041.0\ClipboardWB.exe
+..\.tools\dotnet\dotnet.exe build src\Easy-ClipBoard\Easy-ClipBoard.csproj
+src\Easy-ClipBoard\bin\Debug\net10.0-windows10.0.19041.0\Easy-ClipBoard.exe
 ```
 
 `build.bat fx` 会额外产出一个不打包运行时的轻量版到 `dist-fx\`，用 `run.bat fx` 启动（依赖本机 `.tools` 里的 .NET 10 运行时）。
@@ -77,12 +77,12 @@ src\ClipboardWB\bin\Debug\net10.0-windows10.0.19041.0\ClipboardWB.exe
 ## 自检与演示
 
 ```bat
-dist\ClipboardWB.exe --selftest   :: 无界面自检，结果写到 selftest.log 和 %TEMP%\clipboardwb-selftest.log
-dist\ClipboardWB.exe --demo       :: 用临时目录的示例数据展示面板，不安装钩子
-dist\ClipboardWB.exe --demo --settings :: 用隔离的临时配置展示设置窗口
+dist\Easy-ClipBoard.exe --selftest   :: 无界面自检，结果写到 selftest.log 和 %TEMP%\clipboardwb-selftest.log
+dist\Easy-ClipBoard.exe --demo       :: 用临时目录的示例数据展示面板，不安装钩子
+dist\Easy-ClipBoard.exe --demo --settings :: 用隔离的临时配置展示设置窗口
 ```
 
-`--demo` 会把历史与设置都重定向到 `%TEMP%\ClipboardWB.Demo`，不会碰真实配置。
+`--demo` 会把历史与设置都重定向到 `%TEMP%\Easy-ClipBoard.Demo`，不会碰真实配置。
 
 自检覆盖：钩子安装/卸载、去重、容量淘汰、JSON 持久化与重载、两个窗口的 XAML 解析、**鼠标交互下的自动隐藏**、**置顶排序不变式**（含切换置顶后重载、淘汰不删置顶项）、**图片按需加载**（重载后不保留原始 PNG 但缩略图可用）、**搜索过滤**（大小写不敏感、过滤后选中行）、**模拟键盘输入**（Shift 组合键、Unicode 注入到真实输入框）、**键盘导航滚动**（0→3→7→11→15→19→0 逐一验证目标偏移让选中行落在视口内，含回绕）、**设置窗口滚动**（小屏高度下能滚到最后一行并验证其可见）、**面板位置**的配置往返与工作区收敛，以及**粘贴目标窗口解析**（A 窗口打开 / 切到 B 窗口粘贴时不激活 A）。
 
@@ -91,7 +91,7 @@ dist\ClipboardWB.exe --demo --settings :: 用隔离的临时配置展示设置�
 ```bat
 python scripts\hotkey_e2e.py            :: 真实模拟 长按Ctrl+V → ↓ → V，校验剪贴板回写
 python scripts\scroll_e2e.py --seed    :: 预置 18 条编号历史（会备份原 history.json）
-start dist\ClipboardWB.exe
+start dist\Easy-ClipBoard.exe
 python scripts\scroll_e2e.py           :: 连按 12 次 ↓、4 次 ↑，逐步截图
 python scripts\scroll_e2e.py --restore :: 恢复原始历史
 ```
@@ -101,7 +101,7 @@ python scripts\scroll_e2e.py --restore :: 恢复原始历史
 轻按 / 长按的判定用真实的 Win32 输入框验证（不是只看截图）：
 
 ```bat
-start dist\ClipboardWB.exe
+start dist\Easy-ClipBoard.exe
 python scripts\tap_hold_e2e.py
 ```
 
@@ -110,7 +110,7 @@ python scripts\tap_hold_e2e.py
 跨窗口粘贴用两个独立的 Win32 输入框验证：
 
 ```bat
-start dist\ClipboardWB.exe
+start dist\Easy-ClipBoard.exe
 python scripts\cross_window_e2e.py
 ```
 
@@ -121,15 +121,15 @@ python scripts\cross_window_e2e.py
 ## 数据与配置
 
 ```
-%APPDATA%\ClipboardWB\history.json     历史记录
-%APPDATA%\ClipboardWB\images\          图片条目
-%APPDATA%\ClipboardWB\settings.json    容量、开机自启、面板位置、文本模拟键盘输入
-HKCU\...\CurrentVersion\Run\ClipboardWB  开机启动项
+%APPDATA%\Easy-ClipBoard\history.json     历史记录
+%APPDATA%\Easy-ClipBoard\images\          图片条目
+%APPDATA%\Easy-ClipBoard\settings.json    容量、开机自启、面板位置、文本模拟键盘输入
+HKCU\...\CurrentVersion\Run\Easy-ClipBoard  开机启动项
 ```
 
 ## 隐私
 
-ClipboardWB 将剪贴板历史保存在本机，应用本身不上传历史内容，也不含账号、云同步、广告或第三方统计分析组件。历史文件未由应用额外加密，且退出或卸载应用不会自动删除；敏感内容、日志和手动删除方式详见[隐私声明](PRIVACY.md)。
+Easy-ClipBoard 将剪贴板历史保存在本机，应用本身不上传历史内容，也不含账号、云同步、广告或第三方统计分析组件。历史文件未由应用额外加密，且退出或卸载应用不会自动删除；敏感内容、日志和手动删除方式详见[隐私声明](PRIVACY.md)。
 
 ## 已知限制
 
@@ -143,7 +143,7 @@ ClipboardWB 将剪贴板历史保存在本机，应用本身不上传历史内�
 ## 版本
 
 用 git 管理，提交按功能、修复与文档拆分；`git log --oneline` 可查看。
-远程仓库：<https://github.com/Charlie929-dot/clipboard-wb>（私有）。
+远程仓库：<https://github.com/Charlie929-dot/Easy-ClipBoard>（公开）。
 
 `v1.3.1`–`v1.4.1` 是在本地连续迭代的版本，未单独打 tag 或发布安装包；仓库中可下载的正式版本为 `v1.0.0`、`v1.0.1`、`v1.1.0`、`v1.2.0`、`v1.2.1`、`v1.3.0` 和 `v1.5.0`。
 
@@ -160,3 +160,4 @@ ClipboardWB 将剪贴板历史保存在本机，应用本身不上传历史内�
 - `v1.5.1` 修复搜索状态下点击星标后 `Enter` 无法粘贴，修正文档中的数字直达说明
 - `v1.6.0` 中英双语界面（跟随系统或手动切换）、`--lang` 预览参数；详细变更见 [CHANGELOG.md](CHANGELOG.md)
 - `v1.6.1` 增加 MSIX 打包与 StartupTask 自启（Microsoft Store 版），数据目录随包容器重定向；详细变更见 [CHANGELOG.md](CHANGELOG.md)
+- `v1.7.0` 产品更名为 **Easy-ClipBoard**，旧版历史自动迁移到新数据目录；详细变更见 [CHANGELOG.md](CHANGELOG.md)

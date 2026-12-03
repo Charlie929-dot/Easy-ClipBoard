@@ -3,11 +3,11 @@ setlocal EnableExtensions
 set "ROOT=%~dp0"
 
 if /I "%~1"=="fx" goto RUN_FX
-set "EXE=%ROOT%dist\ClipboardWB.exe"
+set "EXE=%ROOT%dist\Easy-ClipBoard.exe"
 goto LAUNCH
 
 :RUN_FX
-set "EXE=%ROOT%dist-fx\ClipboardWB.exe"
+set "EXE=%ROOT%dist-fx\Easy-ClipBoard.exe"
 set "DOTNET_ROOT=%ROOT%..\.tools\dotnet"
 goto LAUNCH
 

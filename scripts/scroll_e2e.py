@@ -7,7 +7,7 @@ the list scrolls. The deterministic assertion lives in `--selftest`.
 
 Usage (the app loads history.json at startup, so seed BEFORE launching it):
     python scroll_e2e.py --seed
-    start ClipboardWB.exe
+    start Easy-ClipBoard.exe
     python scroll_e2e.py
     python scroll_e2e.py --restore
 """
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from capture_screen import capture  # noqa: E402
 
 OUT = Path(__file__).parent
-DATA = Path(os.environ["APPDATA"]) / "ClipboardWB"
+DATA = Path(os.environ["APPDATA"]) / "Easy-ClipBoard"
 HISTORY = DATA / "history.json"
 BACKUP = DATA / "history.json.scrolltest-backup"
 

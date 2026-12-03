@@ -130,13 +130,13 @@ def main() -> None:
     wc = WNDCLASS()
     wc.lpfnWndProc = wnd_proc
     wc.hInstance = instance
-    wc.lpszClassName = "ClipboardWBTapHoldTest"
+    wc.lpszClassName = "Easy-ClipBoardTapHoldTest"
     if not user32.RegisterClassW(ctypes.byref(wc)):
         # 1410 = ERROR_CLASS_ALREADY_EXISTS from a crashed previous run.
         if ctypes.get_last_error() != 1410:
             raise RuntimeError("RegisterClassW failed")
 
-    hwnd = user32.CreateWindowExW(0, wc.lpszClassName, "ClipboardWB tap/hold test",
+    hwnd = user32.CreateWindowExW(0, wc.lpszClassName, "Easy-ClipBoard tap/hold test",
                                   WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                                   180, 150, 560, 260, 0, 0, instance, None)
     edit = user32.CreateWindowExW(WS_EX_CLIENTEDGE, "EDIT", "",

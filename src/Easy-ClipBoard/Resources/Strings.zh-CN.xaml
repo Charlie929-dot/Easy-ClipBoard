@@ -39,7 +39,7 @@
 
     <!-- settings -->
     <sys:String x:Key="Settings.Title">设置</sys:String>
-    <sys:String x:Key="Settings.Subtitle">ClipboardWB · 让复制粘贴更顺手</sys:String>
+    <sys:String x:Key="Settings.Subtitle">Easy-ClipBoard · 让复制粘贴更顺手</sys:String>
     <sys:String x:Key="Settings.MaxItems">历史容量</sys:String>
     <sys:String x:Key="Settings.MaxItemsHint">超出后自动淘汰最旧的非置顶记录</sys:String>
     <sys:String x:Key="Settings.MaxItemsValue">{0} 条</sys:String>
@@ -81,11 +81,11 @@
     <sys:String x:Key="Tray.Settings">设置…</sys:String>
     <sys:String x:Key="Tray.Clear">清空历史</sys:String>
     <sys:String x:Key="Tray.AutoStart">开机自动启动</sys:String>
-    <sys:String x:Key="Tray.Exit">退出 ClipboardWB</sys:String>
+    <sys:String x:Key="Tray.Exit">退出 Easy-ClipBoard</sys:String>
     <sys:String x:Key="Tray.OpenShortcut">长按 Ctrl+V</sys:String>
     <sys:String x:Key="Tray.CountLabel">CLIPBOARDWB   ·   {0} 条记录</sys:String>
-    <sys:String x:Key="Tray.Tip">ClipboardWB · {0} 条 · 单击打开历史</sys:String>
-    <sys:String x:Key="Tray.TipEmpty">ClipboardWB · 单击打开历史</sys:String>
+    <sys:String x:Key="Tray.Tip">Easy-ClipBoard · {0} 条 · 单击打开历史</sys:String>
+    <sys:String x:Key="Tray.TipEmpty">Easy-ClipBoard · 单击打开历史</sys:String>
 
     <!-- notifications and errors -->
     <sys:String x:Key="Notify.Cleared">历史已清空</sys:String>

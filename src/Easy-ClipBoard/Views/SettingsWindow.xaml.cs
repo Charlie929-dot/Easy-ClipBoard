@@ -5,9 +5,9 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using ClipboardWB.Services;
+using EasyClipBoard.Services;
 
-namespace ClipboardWB.Views;
+namespace EasyClipBoard.Views;
 
 internal partial class SettingsWindow : Window
 {
@@ -136,7 +136,7 @@ internal partial class SettingsWindow : Window
         MaxValue.Text = Loc.Format("Settings.MaxItemsValue", _settings.MaxItems);
         Status(Loc.T("Settings.LanguageHint"));
 
-        (System.Windows.Application.Current as ClipboardWB.App)?.RefreshLanguage();
+        (System.Windows.Application.Current as EasyClipBoard.App)?.RefreshLanguage();
     }
 
     private void UpdateLanguageButtons()

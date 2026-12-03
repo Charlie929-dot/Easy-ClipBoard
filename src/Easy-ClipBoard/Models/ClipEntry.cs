@@ -4,9 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Windows.Media.Imaging;
-using ClipboardWB.Services;
+using EasyClipBoard.Services;
 
-namespace ClipboardWB.Models;
+namespace EasyClipBoard.Models;
 
 public enum ClipEntryKind
 {

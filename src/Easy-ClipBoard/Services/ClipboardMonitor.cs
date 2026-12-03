@@ -3,9 +3,9 @@ using System.Text;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using ClipboardWB.Models;
+using EasyClipBoard.Models;
 
-namespace ClipboardWB.Services;
+namespace EasyClipBoard.Services;
 
 /// <summary>
 /// Watches the clipboard sequence number instead of registering as a clipboard

@@ -1,13 +1,13 @@
-# ClipboardWB 隐私声明
+# Easy-ClipBoard 隐私声明
 
 **最后更新：2026 年 12 月 3 日**  
 **生效日期：2026 年 12 月 3 日**
 
-本声明依据 ClipboardWB 1.6.1 的功能和代码行为撰写，说明本应用处理哪些数据、为何处理、数据保存在哪里，以及你可以如何控制这些数据。
+本声明依据 Easy-ClipBoard 1.7.0 的功能和代码行为撰写，说明本应用处理哪些数据、为何处理、数据保存在哪里，以及你可以如何控制这些数据。
 
 ## 摘要
 
-- ClipboardWB 在本地读取并保存剪贴板历史，包括文本、图片和文件路径。
+- Easy-ClipBoard 在本地读取并保存剪贴板历史，包括文本、图片和文件路径。
 - 历史记录会持久化保存。便携版和 EXE 安装版退出或卸载不会自动删除；Microsoft Store（MSIX）版的数据位于应用包容器内，卸载时由系统删除。
 - 应用本身不上传剪贴板内容，不含账号登录、云同步、广告或第三方统计分析组件。
 - 历史记录和设置以明文文件保存在本机，应用未提供独立加密；请避免在共享或不可信设备上记录敏感内容。
@@ -17,7 +17,7 @@
 
 ## 1. 适用范围
 
-本声明适用于 ClipboardWB Windows 桌面应用（以下简称“本应用”）。
+本声明适用于 Easy-ClipBoard Windows 桌面应用（以下简称“本应用”）。
 
 本声明不适用于 GitHub、NuGet、Windows 或你选择粘贴内容的其他应用程序。这些产品和服务可能依据各自的隐私政策处理数据。例如，你通过 GitHub 下载发布文件、提交 Issue 或联系维护者时，GitHub 可能处理你的账号、网络及交互数据。
 
@@ -86,26 +86,26 @@
 正常使用模式下，数据保存在当前 Windows 用户目录：
 
 ```text
-%APPDATA%\ClipboardWB\history.json     剪贴板历史及条目元数据
-%APPDATA%\ClipboardWB\images\          图片条目的 PNG 文件
-%APPDATA%\ClipboardWB\settings.json    应用设置
+%APPDATA%\Easy-ClipBoard\history.json     剪贴板历史及条目元数据
+%APPDATA%\Easy-ClipBoard\images\          图片条目的 PNG 文件
+%APPDATA%\Easy-ClipBoard\settings.json    应用设置
 ```
 
 开机自启设置保存在当前用户注册表：
 
 ```text
-HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run\ClipboardWB
+HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run\Easy-ClipBoard
 ```
 
 Microsoft Store（MSIX）版本运行在应用包容器中，`%APPDATA%` 会被系统重定向到：
 
 ```text
-%LOCALAPPDATA%\Packages\<包标识>\LocalCache\Roaming\ClipboardWB\
+%LOCALAPPDATA%\Packages\<包标识>\LocalCache\Roaming\Easy-ClipBoard\
 ```
 
 该目录中的历史、图片和设置由 Windows 包管理，卸载 MSIX 包或在系统设置中重置应用时会一并删除。
 
-演示模式会将示例数据重定向到 `%TEMP%\ClipboardWB.Demo`；诊断日志的位置见本声明第 2.4 节。
+演示模式会将示例数据重定向到 `%TEMP%\Easy-ClipBoard.Demo`；诊断日志的位置见本声明第 2.4 节。
 
 ### 4.2 保留规则
 
@@ -113,10 +113,10 @@ Microsoft Store（MSIX）版本运行在应用包容器中，`%APPDATA%` 会被�
 - 超出容量时，较旧的非置顶条目会被淘汰；置顶条目不会因容量淘汰而自动删除。
 - 重复复制相同内容时，本应用会更新并移动已有条目，而不是额外保留一份重复条目。
 - 通过托盘菜单选择“清空历史”后，本应用会清除当前历史并尝试删除对应的本地图片文件；该操作不会删除设置、诊断日志或开机自启设置。
-- 退出应用不会删除历史。便携版和 EXE 安装版卸载后也不会删除 `%APPDATA%\ClipboardWB` 中的历史、图片和设置。
+- 退出应用不会删除历史。便携版和 EXE 安装版卸载后也不会删除 `%APPDATA%\Easy-ClipBoard` 中的历史、图片和设置。
 - Microsoft Store（MSIX）版的数据保存在应用包容器内，卸载或重置应用时由 Windows 删除。
 
-如果你希望删除全部应用数据，请先退出本应用，再手动删除 `%APPDATA%\ClipboardWB` 文件夹，并按需删除第 2.4 节列出的诊断日志及你自行指定的按键日志。操作系统、备份软件、同步软件或安全软件可能另有副本，其保留期限由相应产品决定。
+如果你希望删除全部应用数据，请先退出本应用，再手动删除 `%APPDATA%\Easy-ClipBoard` 文件夹，并按需删除第 2.4 节列出的诊断日志及你自行指定的按键日志。操作系统、备份软件、同步软件或安全软件可能另有副本，其保留期限由相应产品决定。
 
 ## 5. 数据共享与网络传输
 
@@ -148,7 +148,7 @@ Microsoft Store（MSIX）版本运行在应用包容器中，`%APPDATA%` 会被�
 
 你可以自行行使以下控制权：
 
-- **访问和导出**：直接查看或备份 `%APPDATA%\ClipboardWB` 中的本地文件；
+- **访问和导出**：直接查看或备份 `%APPDATA%\Easy-ClipBoard` 中的本地文件；
 - **删除历史**：通过托盘菜单选择“清空历史”；
 - **调整保留数量**：在设置中调整历史容量；
 - **控制开机自启**：在设置中开启或关闭开机自启；
@@ -169,9 +169,9 @@ Microsoft Store（MSIX）版本运行在应用包容器中，`%APPDATA%` 会被�
 
 ## 10. 联系方式
 
-如对 ClipboardWB 的隐私实践或本声明有疑问，请通过项目仓库联系维护者：
+如对 Easy-ClipBoard 的隐私实践或本声明有疑问，请通过项目仓库联系维护者：
 
-- 项目主页：<https://github.com/Charlie929-dot/clipboard-wb>
-- 问题反馈：<https://github.com/Charlie929-dot/clipboard-wb/issues>
+- 项目主页：<https://github.com/Charlie929-dot/Easy-ClipBoard>
+- 问题反馈：<https://github.com/Charlie929-dot/Easy-ClipBoard/issues>
 
 提交反馈时，请勿附上密码、验证码、密钥、私人通信或其他不必要的敏感信息；提交截图、历史文件或日志前，请先检查并脱敏。仓库当前可见性或 Issue 的可见范围以 GitHub 页面显示为准。

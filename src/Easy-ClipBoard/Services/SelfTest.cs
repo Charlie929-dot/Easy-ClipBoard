@@ -3,20 +3,20 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using ClipboardWB.Models;
-using ClipboardWB.Views;
+using EasyClipBoard.Models;
+using EasyClipBoard.Views;
 
-namespace ClipboardWB.Services;
+namespace EasyClipBoard.Services;
 
 /// <summary>
-/// Headless smoke test: <c>ClipboardWB.exe --selftest</c>. Exercises the native
+/// Headless smoke test: <c>Easy-ClipBoard.exe --selftest</c>. Exercises the native
 /// layer, history persistence and XAML parsing without showing a UI.
 /// </summary>
 internal static class SelfTest
 {
     public static string Run()
     {
-        var lines = new List<string> { "ClipboardWB self-test " + DateTime.Now.ToString("s") };
+        var lines = new List<string> { "Easy-ClipBoard self-test " + DateTime.Now.ToString("s") };
         int failures = 0;
 
         void Check(string name, Func<bool> action)
@@ -43,7 +43,7 @@ internal static class SelfTest
             return hook.IsInstalled;
         });
 
-        string tempRoot = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest." + Guid.NewGuid().ToString("N")[..8]);
+        string tempRoot = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest." + Guid.NewGuid().ToString("N")[..8]);
         HistoryStore? store = null;
         try
         {
@@ -73,7 +73,7 @@ internal static class SelfTest
 
             Check("pinned rows stay ahead of every unpinned row", () =>
             {
-                string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Pin");
+                string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Pin");
                 HistoryStore? s = null;
                 try
                 {
@@ -102,7 +102,7 @@ internal static class SelfTest
 
             Check("trim never evicts pinned rows", () =>
             {
-                string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.PinTrim");
+                string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.PinTrim");
                 HistoryStore? s = null;
                 try
                 {
@@ -129,7 +129,7 @@ internal static class SelfTest
 
             Check("history images load on demand, not into memory at startup", () =>
             {
-                string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Image");
+                string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Image");
                 HistoryStore? s = null;
                 try
                 {
@@ -182,7 +182,7 @@ internal static class SelfTest
 
         Check("history search filters rows and keeps the selected row", () =>
         {
-            string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Search");
+            string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Search");
             HistoryStore? s = null;
             try
             {
@@ -223,7 +223,7 @@ internal static class SelfTest
         {
             var history = new HistoryWindow();
             var settings = new SettingsWindow(new AppSettings(), new HistoryStore(
-                Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Halo"), 10));
+                Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Halo"), 10));
             return ((System.Windows.FrameworkElement)history.Content).Margin
                        == new System.Windows.Thickness(0)
                    && ((System.Windows.FrameworkElement)settings.Content).Margin
@@ -239,7 +239,7 @@ internal static class SelfTest
         Check("parse SettingsWindow XAML", () =>
         {
             var window = new SettingsWindow(new AppSettings(), new HistoryStore(
-                Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.UI"), 10));
+                Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.UI"), 10));
             return window is not null;
         });
 
@@ -274,7 +274,7 @@ internal static class SelfTest
         {
             var input = new System.Windows.Controls.TextBox { AcceptsReturn = true };
             var window = new System.Windows.Window { Content = input, Width = 360, Height = 180,
-                Title = "ClipboardWB keyboard input test", Topmost = true,
+                Title = "Easy-ClipBoard keyboard input test", Topmost = true,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen, ShowInTaskbar = true };
             try
             {
@@ -347,7 +347,7 @@ internal static class SelfTest
 
         Check("popup position round-trips through settings.json", () =>
         {
-            string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Pos");
+            string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Pos");
             string? previous = AppSettings.OverrideDirectory;
             try
             {
@@ -383,7 +383,7 @@ internal static class SelfTest
         // The hotkey table used to be clipped by the footer with no way to scroll.
         Check("settings body reveals the last hotkey row by scrolling", () =>
         {
-            string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.SettingsScroll");
+            string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.SettingsScroll");
             HistoryStore? s = null;
             SettingsWindow? w = null;
             try
@@ -429,7 +429,7 @@ internal static class SelfTest
         // computed target synchronously and assert against measured row bounds.
         Check("Up/Down scroll keeps the selected row in view", () =>
         {
-            string root = Path.Combine(Path.GetTempPath(), "ClipboardWB.SelfTest.Scroll");
+            string root = Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.SelfTest.Scroll");
             HistoryStore? scrollStore = null;
             HistoryWindow? window = null;
             try

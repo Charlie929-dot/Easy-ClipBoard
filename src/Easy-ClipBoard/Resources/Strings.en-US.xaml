@@ -39,7 +39,7 @@
 
     <!-- settings -->
     <sys:String x:Key="Settings.Title">Settings</sys:String>
-    <sys:String x:Key="Settings.Subtitle">ClipboardWB · copy and paste, made easier</sys:String>
+    <sys:String x:Key="Settings.Subtitle">Easy-ClipBoard · copy and paste, made easier</sys:String>
     <sys:String x:Key="Settings.MaxItems">History size</sys:String>
     <sys:String x:Key="Settings.MaxItemsHint">Oldest unpinned entries are dropped when full</sys:String>
     <sys:String x:Key="Settings.MaxItemsValue">{0} items</sys:String>
@@ -81,11 +81,11 @@
     <sys:String x:Key="Tray.Settings">Settings…</sys:String>
     <sys:String x:Key="Tray.Clear">Clear history</sys:String>
     <sys:String x:Key="Tray.AutoStart">Start with Windows</sys:String>
-    <sys:String x:Key="Tray.Exit">Exit ClipboardWB</sys:String>
+    <sys:String x:Key="Tray.Exit">Exit Easy-ClipBoard</sys:String>
     <sys:String x:Key="Tray.OpenShortcut">Hold Ctrl+V</sys:String>
     <sys:String x:Key="Tray.CountLabel">CLIPBOARDWB   ·   {0} items</sys:String>
-    <sys:String x:Key="Tray.Tip">ClipboardWB · {0} items · click to open</sys:String>
-    <sys:String x:Key="Tray.TipEmpty">ClipboardWB · click to open history</sys:String>
+    <sys:String x:Key="Tray.Tip">Easy-ClipBoard · {0} items · click to open</sys:String>
+    <sys:String x:Key="Tray.TipEmpty">Easy-ClipBoard · click to open history</sys:String>
 
     <!-- notifications and errors -->
     <sys:String x:Key="Notify.Cleared">History cleared</sys:String>

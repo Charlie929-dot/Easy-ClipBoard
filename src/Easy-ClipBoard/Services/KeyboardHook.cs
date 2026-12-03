@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 
-namespace ClipboardWB.Services;
+namespace EasyClipBoard.Services;
 
 internal enum KeyAction
 {

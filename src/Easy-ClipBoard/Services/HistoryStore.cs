@@ -3,9 +3,9 @@ using System.IO;
 using System.Text.Json;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using ClipboardWB.Models;
+using EasyClipBoard.Models;
 
-namespace ClipboardWB.Services;
+namespace EasyClipBoard.Services;
 
 /// <summary>In-memory ordered history + debounced JSON/PNG persistence.</summary>
 internal sealed class HistoryStore
@@ -28,7 +28,7 @@ internal sealed class HistoryStore
     public HistoryStore(string? root = null, int maxItems = 40)
     {
         _root = root ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipboardWB");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Easy-ClipBoard");
         _historyPath = Path.Combine(_root, "history.json");
         _imageDir = Path.Combine(_root, "images");
         MaxItems = maxItems;

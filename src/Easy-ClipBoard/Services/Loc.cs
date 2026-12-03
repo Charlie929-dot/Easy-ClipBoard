@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows;
 
-namespace ClipboardWB.Services;
+namespace EasyClipBoard.Services;
 
 /// <summary>
 /// Runtime UI language. Strings live in Resources/Strings.*.xaml and are looked up

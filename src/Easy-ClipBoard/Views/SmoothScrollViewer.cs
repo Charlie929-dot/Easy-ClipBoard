@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace ClipboardWB.Views;
+namespace EasyClipBoard.Views;
 
 /// <summary>ScrollViewer with a tiny composition-driven easing for keyboard navigation.</summary>
 public sealed class SmoothScrollViewer : ScrollViewer

@@ -77,7 +77,7 @@ def press_v() -> None:
 
 
 def history_size() -> int:
-    path = Path(os.environ.get("APPDATA", "")) / "ClipboardWB" / "history.json"
+    path = Path(os.environ.get("APPDATA", "")) / "Easy-ClipBoard" / "history.json"
     try:
         return len(json.loads(path.read_text(encoding="utf-8")))
     except Exception:
@@ -88,8 +88,8 @@ def main() -> None:
     print(f"history rows available: {history_size()}")
     original_clipboard = get_clipboard()
 
-    a = make_window("ClipboardWBCrossA", "ClipboardWB cross test - A", 120, 150)
-    b = make_window("ClipboardWBCrossB", "ClipboardWB cross test - B", 700, 150)
+    a = make_window("Easy-ClipBoardCrossA", "Easy-ClipBoard cross test - A", 120, 150)
+    b = make_window("Easy-ClipBoardCrossB", "Easy-ClipBoard cross test - B", 700, 150)
     _, _, hwnd_a, edit_a = a
     _, _, hwnd_b, edit_b = b
     pump(0.4)

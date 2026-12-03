@@ -1,5 +1,12 @@
 # 变更记录
 
+## 1.7.0 (2026-12-03)
+
+- 产品更名为 **Easy-ClipBoard**：程序集、可执行文件、窗口、托盘、安装包、MSIX 清单与文档统一改名。
+- 数据目录迁移到 `%APPDATA%\Easy-ClipBoard`；首次启动会自动复制旧 `%APPDATA%\ClipboardWB` 的历史与设置，旧目录保留以便回滚。
+- 内部标识同步更新：单实例 Mutex、开机启动项、StartupTask ID。
+- MSIX 清单的 DisplayName / StartupTask ID 已更新，Identity 与 Publisher 仍由 Partner Center 分配。
+
 ## 1.6.1 (2026-12-03)
 
 - 增加 MSIX 打包：`msix/build-msix.ps1` 生成可分发的 x64 MSIX，并接入 `uap5:StartupTask`；MSIX 版的开机自启改用 `StartupTask` API，不再写注册表。

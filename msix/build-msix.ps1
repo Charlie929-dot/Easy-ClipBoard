@@ -1,8 +1,8 @@
 param(
     [string]$Version = "1.6.0.0",
-    [string]$Publisher = "CN=ClipboardWB",
-    [string]$IdentityName = "ClipboardWB",
-    [string]$PublisherDisplayName = "ClipboardWB",
+    [string]$Publisher = "CN=Easy-ClipBoard",
+    [string]$IdentityName = "Easy-ClipBoard",
+    [string]$PublisherDisplayName = "Easy-ClipBoard",
     [switch]$Sign
 )
 
@@ -16,7 +16,7 @@ $makeappx = Join-Path $tools "makeappx.exe"
 $signtool = Join-Path $tools "signtool.exe"
 
 if (-not (Test-Path $makeappx)) { throw "makeappx not found: $makeappx" }
-if (-not (Test-Path (Join-Path $root "dist-installer\ClipboardWB.exe"))) {
+if (-not (Test-Path (Join-Path $root "dist-installer\Easy-ClipBoard.exe"))) {
     throw "run build-installer.bat first (dist-installer is missing)"
 }
 
@@ -35,7 +35,7 @@ $doc.Package.Identity.Name = $IdentityName
 $doc.Package.Properties.PublisherDisplayName = $PublisherDisplayName
 $doc.Save((Join-Path $payload "AppxManifest.xml"))
 
-$out = Join-Path $root "release\ClipboardWB_${Version}_x64.msix"
+$out = Join-Path $root "release\Easy-ClipBoard_${Version}_x64.msix"
 & $makeappx pack /d $payload /p $out /o
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed with $LASTEXITCODE" }
 

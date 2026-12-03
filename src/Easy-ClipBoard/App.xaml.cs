@@ -3,16 +3,16 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using ClipboardWB.Models;
-using ClipboardWB.Services;
-using ClipboardWB.Views;
+using EasyClipBoard.Models;
+using EasyClipBoard.Services;
+using EasyClipBoard.Views;
 
-namespace ClipboardWB;
+namespace EasyClipBoard;
 
 public partial class App : System.Windows.Application
 {
-    private const string MutexName = @"Local\ClipboardWB.SingleInstance.v1";
-    private const string DemoMutexName = @"Local\ClipboardWB.DemoInstance.v1";
+    private const string MutexName = @"Local\Easy-ClipBoard.SingleInstance.v1";
+    private const string DemoMutexName = @"Local\Easy-ClipBoard.DemoInstance.v1";
 
     private Mutex? _mutex;
     private AppSettings _settings = new();
@@ -63,7 +63,7 @@ public partial class App : System.Windows.Application
         }
 
         string? root = _demo
-            ? Path.Combine(Path.GetTempPath(), "ClipboardWB.Demo")
+            ? Path.Combine(Path.GetTempPath(), "Easy-ClipBoard.Demo")
             : null;
         // Demo rows have stable hashes, so a persisted copy would otherwise keep
         // showing stale sample text after the wording changes. Settings are redirected
@@ -74,6 +74,7 @@ public partial class App : System.Windows.Application
             catch { /* demo data is disposable */ }
             AppSettings.OverrideDirectory = root;
         }
+        AppSettings.MigrateLegacyData();
         _settings = AppSettings.Load();
         // --lang=en-US lets the demo render another language without touching settings.
         string? languageArg = args
@@ -125,7 +126,7 @@ public partial class App : System.Windows.Application
             if (_hook is not null) _hook.Suppress = false;
         };
 
-        _paste.Failed += message => _tray?.Notify("ClipboardWB", message, warning: true);
+        _paste.Failed += message => _tray?.Notify("Easy-ClipBoard", message, warning: true);
         _store.Changed += () => _tray?.SetCount(_store.Items.Count);
 
         _tray = new TrayService();
@@ -137,7 +138,7 @@ public partial class App : System.Windows.Application
         {
             _store.Clear();
             _tray.SetCount(0);
-            _tray.Notify("ClipboardWB", Loc.T("Notify.Cleared"));
+            _tray.Notify("Easy-ClipBoard", Loc.T("Notify.Cleared"));
         };
         _tray.AutoStartChanged += enable =>
         {
@@ -145,7 +146,7 @@ public partial class App : System.Windows.Application
             _settings.AutoStart = ok ? enable : AppSettings.IsAutoStartEnabled();
             _tray.SetAutoStartChecked(_settings.AutoStart);
             _settings.Save();
-            if (!ok) _tray.Notify("ClipboardWB", Loc.T("Notify.AutoStartFailed"), warning: true);
+            if (!ok) _tray.Notify("Easy-ClipBoard", Loc.T("Notify.AutoStartFailed"), warning: true);
         };
         _tray.ExitRequested += ShutdownApp;
 
@@ -190,7 +191,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            _tray.Notify("ClipboardWB", ex.Message, warning: true);
+            _tray.Notify("Easy-ClipBoard", ex.Message, warning: true);
         }
 
         _monitor.Changed += payload => Dispatcher.Invoke(() => _store.Add(payload));
@@ -319,7 +320,7 @@ public partial class App : System.Windows.Application
             }
             catch (Exception)
             {
-                _tray?.Notify("ClipboardWB", Loc.T("Error.ClipboardRead"), warning: true);
+                _tray?.Notify("Easy-ClipBoard", Loc.T("Error.ClipboardRead"), warning: true);
             }
         }));
         return true;

@@ -3,7 +3,7 @@ using Drawing = System.Drawing;
 using Drawing2D = System.Drawing.Drawing2D;
 using WinForms = System.Windows.Forms;
 
-namespace ClipboardWB.Services;
+namespace EasyClipBoard.Services;
 
 /// <summary>System tray presence with a custom, rounded dark context menu.</summary>
 internal sealed class TrayService : IDisposable

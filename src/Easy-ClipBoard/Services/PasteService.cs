@@ -3,9 +3,9 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using ClipboardWB.Models;
+using EasyClipBoard.Models;
 
-namespace ClipboardWB.Services;
+namespace EasyClipBoard.Services;
 
 /// <summary>Writes the chosen entry back to the clipboard and presses Ctrl+V for the user.</summary>
 internal sealed class PasteService

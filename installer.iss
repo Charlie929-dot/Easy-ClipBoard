@@ -1,29 +1,29 @@
-#define MyAppName "ClipboardWB"
-#define MyAppVersion "1.6.1"
-#define MyAppExeName "ClipboardWB.exe"
+#define MyAppName "Easy-ClipBoard"
+#define MyAppVersion "1.7.0"
+#define MyAppExeName "Easy-ClipBoard.exe"
 
 [Setup]
 AppId={{8D5A54D1-646E-45AF-B38E-6A2642DAA02B}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppPublisher=ClipboardWB
+AppPublisher=Easy-ClipBoard
 #ifdef StoreBuild
 ; Microsoft Store runs EXE installers as SYSTEM: install per-machine so the app
 ; lands in Program Files instead of the SYSTEM profile.
-DefaultDirName={autopf}\ClipboardWB
+DefaultDirName={autopf}\Easy-ClipBoard
 PrivilegesRequired=admin
 #else
-DefaultDirName={localappdata}\Programs\ClipboardWB
+DefaultDirName={localappdata}\Programs\Easy-ClipBoard
 PrivilegesRequired=lowest
 #endif
-DefaultGroupName=ClipboardWB
+DefaultGroupName=Easy-ClipBoard
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=release
 #ifdef StoreBuild
-OutputBaseFilename=ClipboardWB-Setup-{#MyAppVersion}-store-win-x64
+OutputBaseFilename=Easy-ClipBoard-Setup-{#MyAppVersion}-store-win-x64
 #else
-OutputBaseFilename=ClipboardWB-Setup-{#MyAppVersion}-win-x64
+OutputBaseFilename=Easy-ClipBoard-Setup-{#MyAppVersion}-win-x64
 #endif
 SetupIconFile=assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
@@ -40,17 +40,17 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
-Source: "dist-installer\ClipboardWB.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist-installer\Easy-ClipBoard.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist-installer\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist-installer\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\ClipboardWB"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\Uninstall ClipboardWB"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\ClipboardWB"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\Easy-ClipBoard"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\Uninstall Easy-ClipBoard"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Easy-ClipBoard"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Launch ClipboardWB"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch Easy-ClipBoard"; Flags: nowait postinstall skipifsilent
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -61,10 +61,10 @@ begin
   // an older build. Do not create the entry when auto-start is turned off.
   if CurStep = ssPostInstall then begin
     InstalledExe := '"' + ExpandConstant('{app}\{#MyAppExeName}') + '"';
-    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ClipboardWB', RunValue)
-      and (Pos('ClipboardWB', RunValue) > 0)
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Easy-ClipBoard', RunValue)
+      and (Pos('Easy-ClipBoard', RunValue) > 0)
       and (CompareText(RunValue, InstalledExe) <> 0) then
-      RegWriteStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ClipboardWB', InstalledExe);
+      RegWriteStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Easy-ClipBoard', InstalledExe);
   end;
 end;
 
@@ -75,8 +75,8 @@ var
 begin
   if CurUninstallStep = usUninstall then begin
     InstalledExe := '"' + ExpandConstant('{app}\{#MyAppExeName}') + '"';
-    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ClipboardWB', RunValue)
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Easy-ClipBoard', RunValue)
       and (CompareText(RunValue, InstalledExe) = 0) then
-      RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ClipboardWB');
+      RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Easy-ClipBoard');
   end;
 end;

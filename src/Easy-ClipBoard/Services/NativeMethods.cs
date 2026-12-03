@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace ClipboardWB.Services;
+namespace EasyClipBoard.Services;
 
 /// <summary>Minimal, explicitly declared Win32 surface used by the app.</summary>
 internal static class NativeMethods
